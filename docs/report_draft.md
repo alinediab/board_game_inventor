@@ -115,8 +115,13 @@ Independent testing of the engine and metrics revealed several problems, each fi
 2. **Plain MCTS lost to the greedy player in tactical games.** We added decisive and anti-decisive move filtering (Teytaud & Teytaud, 2010) and implicit minimax backups (Lanctot et al., 2014). It was still weak in Breakthrough, so skill depth is now measured by a **search-budget ladder** (4× MCTS vs 1× MCTS), under which the larger budget scored above 50% in every deterministic reference game: 52% in tic-tac-toe, where strong play draws, up to 84% in Breakthrough.
 3. **The coin-flip control first scored 35/100.** MCTS had memorised random terminal outcomes, and search noise was being counted as "meaningful choices". We now re-sample chance outcomes on every read and count a decision gap only if it exceeds twice its standard error. Skill advantages count only if significant (z ≥ 1.645), and an **agency guard** scales uncertainty, lead changes and comebacks by skill depth. The coin flip now scores 6.7.
 
+Real runs with Gemini exposed three provider-integration problems, all fixed:
+- **Retired model.** The original default model was no longer available to new users, so the default became `gemini-3.1-flash-lite`, chosen after measuring response times of the models available to our key.
+- **Thought signatures.** Gemini 3+ models require a "thought signature" to be returned with every tool call. The library version compatible with LangChain 0.3 (langchain-google-genai 2.1.12) drops it, so we added a small adapter (`utils/gemini_compat.py`) that keeps the signature and sends it back.
+- **Rate limit.** The free tier allows only 15 requests per minute per model. All agents now share a client-side rate limiter (12 per minute) and wait for the delay Google suggests before retrying.
+
 ## 10. Results and Testing
-**Automated tests: 106 passed.** They cover:
+**Automated tests: 112 passed.** They cover:
 - the engine, tested on its own: RuleSet validation, move generation, execution, every win and draw path, multi-action turns, the pie rule, promotion, and a fuzz test that generates 250 random RuleSets and plays every valid one, checking for crashes and termination;
 - a known statistic: random tic-tac-toe gives P1 58.6% / P2 28.6% / draws 12.9% over 20,000 games, against exact values of 58.5 / 28.8 / 12.7;
 - balance and fun metrics;
@@ -157,7 +162,26 @@ The Designer therefore needs the iterative loop rather than one-shot rules.
 | gravity placement | 33.2% (30-36) | 2% | 50.8 |
 | Breakthrough 6x6 / 8x6 / 1 row | 47.2% / 48.3% / 47.8% | 0% | 70.4 / 62.2 / 51.5 |
 
-**Self-improvement experiment** (`results/improvement/`). [TO FILL from your run of `python -m evaluation.experiments improvement --iterations 5`. Insert the three plots (first-player win rate, Fun Score and game length per iteration) and the history table. Report the actual trajectory, including iterations rejected by the Rules Lawyer and whether the threshold of 70 was reached. Our benchmarks show that only Breakthrough Mini reaches 70 at the thorough budget, so failing to reach the threshold is a legitimate outcome.]
+**Self-improvement experiment** (`results/improvement/game-d697f1d2/`). Full run with Google Gemini `gemini-3.1-flash-lite` (free tier), standard simulation profile, 5 iterations, seed 7: 74 LLM calls, 8,160 simulated games, about 40 minutes, no handled errors. Table 3 shows each version; Figures 2 and 3 plot the Fun Score and the game length per iteration.
+
+[Figure 2: results/improvement/game-d697f1d2/plots/fun_score.png | Figure 3: results/improvement/game-d697f1d2/plots/game_length.png, side by side]
+
+| Iter | Designer's main change | Outcome | P1 share | Turns | Fun |
+|---|---|---|---|---|---|
+| 1 | New game "Fluxion": 6x6, pawns step in 8 directions and capture by displacement, 2 actions per turn (1 on Player 1's first turn); win by reaching the far row or eliminating all pawns | balanced, fun too low | 48.8% | 13.3 | 41.2 |
+| 2 | 8x8 board, pie rule, full first turn | rejected by the Rules Lawyer (pie rule unsupported with an initial setup) | - | - | - |
+| 3 | 7x7 board, 5 pawns, pie rule removed, reduced first turn restored | balanced, fun too low; **selected as best** | 46.0% | 13.2 | 47.6 |
+| 4 | Pawn range 1 to 2 cells; reduced first turn removed | balanced, fun too low | 47.2% | 3.2 | 31.8 |
+| 5 | 9x9 board to lengthen games | balanced, fun too low | 47.2% | 5.2 | 41.2 |
+
+What the run shows:
+- **Fairness was kept throughout.** Every valid version had Player 1 winning 46-49% of decisive games, so each one passed the balance gate and stopped at the Fun gate. The threshold of 70 was never reached.
+- **The loop worked as designed.** The invalid iteration 2 was stopped before simulation, and iteration 3 removed the pie rule, quoting the Rules Lawyer's error. The Fun Score rose from 41.2 to 47.6, with comebacks improving from 0.00 to 0.28 and lead changes from 0.00 to 0.13.
+- **A revision caused a regression.** To fix the weakest metric (meaningful choices, about 0.02), iteration 4 doubled the pawn range. With 2 actions per turn a pawn could then advance 4 rows per turn, so games collapsed to 3.2 turns, the length score fell to 0 and the Fun Score dropped to 31.8. Iteration 5 enlarged the board but games still lasted only 5.2 turns. The Designer also changed two rules at once despite its instructions, which makes the effect of each change harder to attribute.
+- **The best-version safeguard mattered.** Finalize selected iteration 3 (composite 47.6), not the last version, and the Rulebook Writer documented that version.
+- **Conclusion.** The system improved the measured fun modestly while preserving fairness, but did not meet the threshold. The persistent weakness in meaningful choices suggests that a small model making local parameter changes struggles with structural redesign. Next steps would be a stronger model, more iterations, and enforcing one change per iteration.
+
+This is consistent with the benchmarks, where only one of six reference games reached 70.
 
 **Limitations.**
 - The Fun Score is a set of proxies calibrated on six reference games and not validated against human players.
@@ -173,7 +197,7 @@ The Designer therefore needs the iterative loop rather than one-shot rules.
 - **Run:** `python -m rag.ingest`, then `python main.py` or `streamlit run app.py`.
 - **Without a key:** `python main.py --dry-run` checks the pipeline with a clearly labelled scripted model.
 - **Reproducibility:** simulations use fixed seeds and give identical results with any number of worker processes.
-- **Paid API:** OpenAI. A 5-iteration run makes about 50-70 chat calls ([actual number from `run_summary.json`]) and ingestion embeds 38 chunks. No LLM calls occur inside simulations.
+- **LLM provider:** Google Gemini, `gemini-3.1-flash-lite` on the free tier (OpenAI is also supported through config). The 5-iteration experiment made 74 chat calls, and ingestion embedded 38 chunks with `gemini-embedding-001`. No LLM calls occur inside simulations.
 
 ## 12. Team Contributions
 [Each member: implementation components owned (engine / metrics / RAG / agents and graph / interface / experiments), plus documentation and video. All members must have contributed code.]

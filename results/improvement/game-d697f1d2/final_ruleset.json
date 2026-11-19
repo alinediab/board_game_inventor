@@ -1,0 +1,70 @@
+{
+  "name": "Fluxion",
+  "description": "Fluxion is a tactical game of maneuvering and capture. Players control five pieces on a 7x7 board. Each turn, a player has two actions to move or capture. To balance the first-player advantage, the first player only has one action on their very first turn. The goal is to reach the opponent's home row or eliminate all opposing pieces.",
+  "design_rationale": "The board size is set to 7x7 to provide ample space while maintaining a tight enough feel to ensure interaction. The pie rule was removed as it was unsupported; instead, a 'reduced first turn' (first player gets only 1 action on turn 1) is used to mitigate first-player advantage. The capture mechanic is now explicitly defined as a displacement capture.",
+  "board_rows": 7,
+  "board_cols": 7,
+  "pieces": [
+    {
+      "name": "pawn",
+      "symbol": "P",
+      "movements": [
+        {
+          "directions": "all",
+          "max_distance": 1,
+          "capture": "displace",
+          "can_move_without_capture": true
+        }
+      ],
+      "promotes_to": null
+    }
+  ],
+  "setup": [
+    {
+      "player": 0,
+      "piece": "pawn",
+      "row": 0,
+      "cols": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    }
+  ],
+  "mirror_setup": true,
+  "placement": {
+    "enabled": false,
+    "piece": null,
+    "reserve_per_player": 0,
+    "second_player_extra_reserve": 0,
+    "constraint": "anywhere"
+  },
+  "turn": {
+    "actions_per_turn": 2,
+    "first_turn_actions": 1,
+    "forced_capture": false,
+    "pie_rule": false
+  },
+  "win_conditions": [
+    {
+      "type": "reach_far_row",
+      "length": null,
+      "count": null,
+      "piece": "pawn"
+    },
+    {
+      "type": "eliminate_all",
+      "length": null,
+      "count": null,
+      "piece": "pawn"
+    }
+  ],
+  "end": {
+    "max_turns": 100,
+    "turn_limit_outcome": "draw",
+    "no_moves_outcome": "lose",
+    "komi": 0.0
+  }
+}

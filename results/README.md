@@ -8,7 +8,7 @@ Every number in this folder comes from real executions of the code in this repos
 | `sensitivity/` | Effect of single rule changes (pie rule, Connect6-style turns, line length, board size, gravity, Breakthrough depth) on first-player advantage and Fun Score | no | `python -m evaluation.experiments sensitivity --profile thorough` |
 | `improvement/` | The self-improvement experiment: full multi-agent run, history and plots per iteration | **yes** | `python -m evaluation.experiments improvement --iterations 5 --profile standard` |
 
-`improvement/` is empty in the submitted starting point because the LLM run must be executed with your own API key. Commit the folder it creates (`results/improvement/<thread_id>/`), including `history.json` and `plots/`, and report the numbers exactly as produced, whether or not the game improves.
+`improvement/game-d697f1d2/` holds the real 5-iteration run with Gemini `gemini-3.1-flash-lite` (standard profile): history, plots, final RuleSet, rulebook, inspected messages and the checkpoint list.
 
 Notes for interpretation
 - Fairness numbers use one seed per configuration. Read them together with the 95% confidence intervals in the tables.

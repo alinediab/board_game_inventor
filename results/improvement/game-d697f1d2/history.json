@@ -1,0 +1,509 @@
+[
+  {
+    "iteration": 1,
+    "name": "Fluxion",
+    "fingerprint": "36d6af9553cd",
+    "ruleset": {
+      "name": "Fluxion",
+      "description": "Fluxion is a tactical game of maneuvering and capture. Players control six pieces and have two actions per turn to move or capture. The goal is to either reach the opponent's home row or eliminate all opposing pieces. With multi-directional movement and displacement captures, every turn presents a choice between aggressive advancement and defensive positioning.",
+      "design_rationale": "The 6x6 board size and two actions per turn encourage high-interaction gameplay. The displacement capture and all-direction movement allow for both offensive thrusts and defensive retreats, ensuring the game remains balanced and dynamic. The dual win conditions (reaching the far row or eliminating all pieces) prevent stalemates and force players to stay alert to both threats.",
+      "board_rows": 6,
+      "board_cols": 6,
+      "pieces": [
+        {
+          "name": "pawn",
+          "symbol": "P",
+          "movements": [
+            {
+              "directions": "all",
+              "max_distance": 1,
+              "capture": "displace",
+              "can_move_without_capture": true
+            }
+          ],
+          "promotes_to": null
+        }
+      ],
+      "setup": [
+        {
+          "player": 0,
+          "piece": "pawn",
+          "row": 0,
+          "cols": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        }
+      ],
+      "mirror_setup": true,
+      "placement": {
+        "enabled": false,
+        "piece": null,
+        "reserve_per_player": 0,
+        "second_player_extra_reserve": 0,
+        "constraint": "anywhere"
+      },
+      "turn": {
+        "actions_per_turn": 2,
+        "first_turn_actions": 1,
+        "forced_capture": false,
+        "pie_rule": false
+      },
+      "win_conditions": [
+        {
+          "type": "reach_far_row",
+          "length": null,
+          "count": null,
+          "piece": null
+        },
+        {
+          "type": "eliminate_all",
+          "length": null,
+          "count": null,
+          "piece": null
+        }
+      ],
+      "end": {
+        "max_turns": 100,
+        "turn_limit_outcome": "draw",
+        "no_moves_outcome": "lose",
+        "komi": 0.0
+      }
+    },
+    "valid": true,
+    "outcome": "rejected_fun",
+    "validation_errors": [],
+    "first_player_share": 0.4875,
+    "first_player_win_rate": 0.4875,
+    "draw_rate": 0.0,
+    "avg_turns": 13.333333333333334,
+    "balanced": true,
+    "fun_score": 41.21,
+    "fun_metrics": {
+      "uncertainty": 1.0,
+      "lead_changes": 0.0,
+      "comebacks": 0.0,
+      "meaningful_choices": 0.01,
+      "skill_depth": 0.4,
+      "length": 1.0
+    },
+    "weakest_aspect": "meaningful_choices",
+    "composite": 41.21,
+    "meets_criteria": false,
+    "games_simulated": 2040,
+    "simulation_seconds": 62.08,
+    "changes_summary": [
+      "new design"
+    ]
+  },
+  {
+    "iteration": 2,
+    "name": "Fluxion",
+    "fingerprint": "b6a8c954256a",
+    "ruleset": {
+      "name": "Fluxion",
+      "description": "Fluxion is a tactical game of maneuvering and displacement. Players control six pieces on an 8x8 board. Each turn, a player has two actions to move or displace enemy pieces. The goal is to reach the opponent's home row or eliminate all opposing pieces. The increased board size provides space for complex tactical maneuvering, while the two-action system forces players to balance aggressive advancement with defensive positioning.",
+      "design_rationale": "The board size was increased to 8x8 to provide more maneuvering room, addressing the 'cramped' feedback. The displacement capture remains, and the pie rule is enabled to mitigate first-player advantage. The two-action system remains, but with more space, these actions now offer deeper strategic trade-offs between positioning and capturing.",
+      "board_rows": 8,
+      "board_cols": 8,
+      "pieces": [
+        {
+          "name": "pawn",
+          "symbol": "P",
+          "movements": [
+            {
+              "directions": "all",
+              "max_distance": 1,
+              "capture": "displace",
+              "can_move_without_capture": true
+            }
+          ],
+          "promotes_to": null
+        }
+      ],
+      "setup": [
+        {
+          "player": 0,
+          "piece": "pawn",
+          "row": 0,
+          "cols": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        }
+      ],
+      "mirror_setup": true,
+      "placement": {
+        "enabled": false,
+        "piece": null,
+        "reserve_per_player": 0,
+        "second_player_extra_reserve": 0,
+        "constraint": "anywhere"
+      },
+      "turn": {
+        "actions_per_turn": 2,
+        "first_turn_actions": 2,
+        "forced_capture": false,
+        "pie_rule": true
+      },
+      "win_conditions": [
+        {
+          "type": "reach_far_row",
+          "length": null,
+          "count": null,
+          "piece": "pawn"
+        },
+        {
+          "type": "eliminate_all",
+          "length": null,
+          "count": null,
+          "piece": "pawn"
+        }
+      ],
+      "end": {
+        "max_turns": 100,
+        "turn_limit_outcome": "draw",
+        "no_moves_outcome": "lose",
+        "komi": 0.0
+      }
+    },
+    "valid": false,
+    "outcome": "rejected_by_rules_lawyer",
+    "validation_errors": [
+      "pie_rule_unsupported: The pie rule is only supported for placement-only games with an empty initial board."
+    ],
+    "first_player_share": null,
+    "first_player_win_rate": null,
+    "draw_rate": null,
+    "avg_turns": null,
+    "balanced": null,
+    "fun_score": null,
+    "fun_metrics": {},
+    "weakest_aspect": null,
+    "composite": 0.0,
+    "meets_criteria": false,
+    "games_simulated": 0,
+    "simulation_seconds": 0.0,
+    "changes_summary": [
+      "Increased board size from 6x6 to 8x8.",
+      "Enabled pie rule.",
+      "Set first_turn_actions to 2.",
+      "Standardized piece movement and capture definitions."
+    ]
+  },
+  {
+    "iteration": 3,
+    "name": "Fluxion",
+    "fingerprint": "0e511911844d",
+    "ruleset": {
+      "name": "Fluxion",
+      "description": "Fluxion is a tactical game of maneuvering and capture. Players control five pieces on a 7x7 board. Each turn, a player has two actions to move or capture. To balance the first-player advantage, the first player only has one action on their very first turn. The goal is to reach the opponent's home row or eliminate all opposing pieces.",
+      "design_rationale": "The board size is set to 7x7 to provide ample space while maintaining a tight enough feel to ensure interaction. The pie rule was removed as it was unsupported; instead, a 'reduced first turn' (first player gets only 1 action on turn 1) is used to mitigate first-player advantage. The capture mechanic is now explicitly defined as a displacement capture.",
+      "board_rows": 7,
+      "board_cols": 7,
+      "pieces": [
+        {
+          "name": "pawn",
+          "symbol": "P",
+          "movements": [
+            {
+              "directions": "all",
+              "max_distance": 1,
+              "capture": "displace",
+              "can_move_without_capture": true
+            }
+          ],
+          "promotes_to": null
+        }
+      ],
+      "setup": [
+        {
+          "player": 0,
+          "piece": "pawn",
+          "row": 0,
+          "cols": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        }
+      ],
+      "mirror_setup": true,
+      "placement": {
+        "enabled": false,
+        "piece": null,
+        "reserve_per_player": 0,
+        "second_player_extra_reserve": 0,
+        "constraint": "anywhere"
+      },
+      "turn": {
+        "actions_per_turn": 2,
+        "first_turn_actions": 1,
+        "forced_capture": false,
+        "pie_rule": false
+      },
+      "win_conditions": [
+        {
+          "type": "reach_far_row",
+          "length": null,
+          "count": null,
+          "piece": "pawn"
+        },
+        {
+          "type": "eliminate_all",
+          "length": null,
+          "count": null,
+          "piece": "pawn"
+        }
+      ],
+      "end": {
+        "max_turns": 100,
+        "turn_limit_outcome": "draw",
+        "no_moves_outcome": "lose",
+        "komi": 0.0
+      }
+    },
+    "valid": true,
+    "outcome": "rejected_fun",
+    "validation_errors": [],
+    "first_player_share": 0.46,
+    "first_player_win_rate": 0.46,
+    "draw_rate": 0.0,
+    "avg_turns": 13.25,
+    "balanced": true,
+    "fun_score": 47.59,
+    "fun_metrics": {
+      "uncertainty": 1.0,
+      "lead_changes": 0.133,
+      "comebacks": 0.278,
+      "meaningful_choices": 0.021,
+      "skill_depth": 0.4,
+      "length": 1.0
+    },
+    "weakest_aspect": "meaningful_choices",
+    "composite": 47.59,
+    "meets_criteria": false,
+    "games_simulated": 2040,
+    "simulation_seconds": 36.67,
+    "changes_summary": [
+      "Changed board size to 7x7 to balance space and interaction.",
+      "Removed pie_rule and replaced with 'first_turn_actions: 1' to mitigate first-player advantage.",
+      "Updated movement rule to use 'displace' capture explicitly.",
+      "Clarified description to reflect the new balance and movement mechanics."
+    ]
+  },
+  {
+    "iteration": 4,
+    "name": "Fluxion",
+    "fingerprint": "fa1ccd58b290",
+    "ruleset": {
+      "name": "Fluxion",
+      "description": "Fluxion is a tactical game of maneuvering and capture. Players control five pieces on a 7x7 board. Each turn, a player has two actions to move or capture. The goal is to reach the opponent's home row or eliminate all opposing pieces. Pawns can move up to 2 squares in any direction, allowing for both rapid advancement and defensive repositioning.",
+      "design_rationale": "To address the lack of meaningful choices and strategic depth, the pawn movement range has been increased to 2 squares in all directions. This allows pieces to create threats from a distance, maneuver around opponents, and retreat, creating a more dynamic board state. The first-turn restriction has been removed to balance the game, as the increased mobility provides enough tactical flexibility for both players to contest the center effectively from the start.",
+      "board_rows": 7,
+      "board_cols": 7,
+      "pieces": [
+        {
+          "name": "pawn",
+          "symbol": "P",
+          "movements": [
+            {
+              "directions": "all",
+              "max_distance": 2,
+              "capture": "displace",
+              "can_move_without_capture": true
+            }
+          ],
+          "promotes_to": null
+        }
+      ],
+      "setup": [
+        {
+          "player": 0,
+          "piece": "pawn",
+          "row": 0,
+          "cols": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        }
+      ],
+      "mirror_setup": true,
+      "placement": {
+        "enabled": false,
+        "piece": null,
+        "reserve_per_player": 0,
+        "second_player_extra_reserve": 0,
+        "constraint": "anywhere"
+      },
+      "turn": {
+        "actions_per_turn": 2,
+        "first_turn_actions": 2,
+        "forced_capture": false,
+        "pie_rule": false
+      },
+      "win_conditions": [
+        {
+          "type": "reach_far_row",
+          "length": null,
+          "count": null,
+          "piece": "pawn"
+        },
+        {
+          "type": "eliminate_all",
+          "length": null,
+          "count": null,
+          "piece": "pawn"
+        }
+      ],
+      "end": {
+        "max_turns": 100,
+        "turn_limit_outcome": "draw",
+        "no_moves_outcome": "lose",
+        "komi": 0.0
+      }
+    },
+    "valid": true,
+    "outcome": "rejected_fun",
+    "validation_errors": [],
+    "first_player_share": 0.4725,
+    "first_player_win_rate": 0.4725,
+    "draw_rate": 0.0,
+    "avg_turns": 3.25,
+    "balanced": true,
+    "fun_score": 31.75,
+    "fun_metrics": {
+      "uncertainty": 1.0,
+      "lead_changes": 0.05,
+      "comebacks": 0.0,
+      "meaningful_choices": 0.0,
+      "skill_depth": 0.4,
+      "length": 0.0
+    },
+    "weakest_aspect": "meaningful_choices",
+    "composite": 31.75,
+    "meets_criteria": false,
+    "games_simulated": 2040,
+    "simulation_seconds": 20.39,
+    "changes_summary": [
+      "Increased pawn movement range from 1 to 2 squares in all directions to improve tactical depth.",
+      "Removed the first-turn action restriction (now 2 actions for both players) to simplify rules and improve balance.",
+      "Clarified the description to explicitly state displacement capture and win condition timing."
+    ]
+  },
+  {
+    "iteration": 5,
+    "name": "Fluxion",
+    "fingerprint": "b5fb08a082ef",
+    "ruleset": {
+      "name": "Fluxion",
+      "description": "Fluxion is a tactical game of maneuvering and capture played on a 9x9 board. Players control five pawns, each capable of moving up to 2 squares in any direction (sliding). The game is won by reaching the opponent's home row or by eliminating all opposing pieces. With two actions per turn, win conditions are checked after every individual action, requiring players to balance aggressive advancement with the defensive necessity of protecting their own pieces.",
+      "design_rationale": "To address the 'too short' feedback, the board size has been increased to 9x9. This provides more space for tactical maneuvering, preventing the immediate race-to-the-finish that occurred on the 7x7 board. The rules have been simplified to a flat 2 actions per turn for both players, removing the previous first-turn restriction to ensure consistency and clarity. The movement mechanic (up to 2 squares in any direction) remains, as it provides high mobility that now, on a larger board, enables complex mid-game positioning rather than just an early-game rush.",
+      "board_rows": 9,
+      "board_cols": 9,
+      "pieces": [
+        {
+          "name": "pawn",
+          "symbol": "P",
+          "movements": [
+            {
+              "directions": "all",
+              "max_distance": 2,
+              "capture": "displace",
+              "can_move_without_capture": true
+            }
+          ],
+          "promotes_to": null
+        }
+      ],
+      "setup": [
+        {
+          "player": 0,
+          "piece": "pawn",
+          "row": 0,
+          "cols": [
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        }
+      ],
+      "mirror_setup": true,
+      "placement": {
+        "enabled": false,
+        "piece": null,
+        "reserve_per_player": 0,
+        "second_player_extra_reserve": 0,
+        "constraint": "anywhere"
+      },
+      "turn": {
+        "actions_per_turn": 2,
+        "first_turn_actions": 2,
+        "forced_capture": false,
+        "pie_rule": false
+      },
+      "win_conditions": [
+        {
+          "type": "reach_far_row",
+          "length": null,
+          "count": null,
+          "piece": "pawn"
+        },
+        {
+          "type": "eliminate_all",
+          "length": null,
+          "count": null,
+          "piece": "pawn"
+        }
+      ],
+      "end": {
+        "max_turns": 100,
+        "turn_limit_outcome": "draw",
+        "no_moves_outcome": "lose",
+        "komi": 0.0
+      }
+    },
+    "valid": true,
+    "outcome": "rejected_fun",
+    "validation_errors": [],
+    "first_player_share": 0.4725,
+    "first_player_win_rate": 0.4725,
+    "draw_rate": 0.0,
+    "avg_turns": 5.166666666666667,
+    "balanced": true,
+    "fun_score": 41.25,
+    "fun_metrics": {
+      "uncertainty": 1.0,
+      "lead_changes": 0.05,
+      "comebacks": 0.0,
+      "meaningful_choices": 0.025,
+      "skill_depth": 1.0,
+      "length": 0.0
+    },
+    "weakest_aspect": "meaningful_choices",
+    "composite": 41.25,
+    "meets_criteria": false,
+    "games_simulated": 2040,
+    "simulation_seconds": 62.56,
+    "changes_summary": [
+      "Increased board size from 7x7 to 9x9 to provide more space for maneuvering and extend the game length.",
+      "Standardized actions to 2 per turn for all turns, removing the first-turn restriction for simplicity and consistency.",
+      "Updated the description to clarify that win conditions are checked after every individual action."
+    ]
+  }
+]

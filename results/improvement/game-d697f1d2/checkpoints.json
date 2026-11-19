@@ -1,0 +1,364 @@
+[
+  {
+    "checkpoint_id": "d132e055",
+    "step": 24,
+    "source": "loop",
+    "writes": [],
+    "next": [],
+    "iteration": 5,
+    "status": "completed_max_iterations",
+    "versions_evaluated": 5,
+    "best_score": 47.59,
+    "messages": 167
+  },
+  {
+    "checkpoint_id": "405732df",
+    "step": 23,
+    "source": "loop",
+    "writes": [],
+    "next": [
+      "rulebook_writer"
+    ],
+    "iteration": 5,
+    "status": "completed_max_iterations",
+    "versions_evaluated": 5,
+    "best_score": 47.59,
+    "messages": 158
+  },
+  {
+    "checkpoint_id": "f1c6ff9f",
+    "step": 22,
+    "source": "loop",
+    "writes": [],
+    "next": [
+      "finalize"
+    ],
+    "iteration": 5,
+    "status": "analysing_fun",
+    "versions_evaluated": 5,
+    "best_score": 47.59,
+    "messages": 158
+  },
+  {
+    "checkpoint_id": "1ea44d02",
+    "step": 21,
+    "source": "loop",
+    "writes": [],
+    "next": [
+      "fun_critic"
+    ],
+    "iteration": 5,
+    "status": "analysing_balance",
+    "versions_evaluated": 4,
+    "best_score": 47.59,
+    "messages": 149
+  },
+  {
+    "checkpoint_id": "31fa7a15",
+    "step": 20,
+    "source": "loop",
+    "writes": [],
+    "next": [
+      "balance_analyst"
+    ],
+    "iteration": 5,
+    "status": "simulating",
+    "versions_evaluated": 4,
+    "best_score": 47.59,
+    "messages": 140
+  },
+  {
+    "checkpoint_id": "88de0024",
+    "step": 19,
+    "source": "loop",
+    "writes": [],
+    "next": [
+      "simulator"
+    ],
+    "iteration": 5,
+    "status": "validating",
+    "versions_evaluated": 4,
+    "best_score": 47.59,
+    "messages": 140
+  },
+  {
+    "checkpoint_id": "13caad4c",
+    "step": 18,
+    "source": "loop",
+    "writes": [],
+    "next": [
+      "rules_lawyer"
+    ],
+    "iteration": 5,
+    "status": "designing",
+    "versions_evaluated": 4,
+    "best_score": 47.59,
+    "messages": 131
+  },
+  {
+    "checkpoint_id": "a21bc582",
+    "step": 17,
+    "source": "loop",
+    "writes": [],
+    "next": [
+      "designer"
+    ],
+    "iteration": 4,
+    "status": "analysing_fun",
+    "versions_evaluated": 4,
+    "best_score": 47.59,
+    "messages": 124
+  },
+  {
+    "checkpoint_id": "c62880bc",
+    "step": 16,
+    "source": "loop",
+    "writes": [],
+    "next": [
+      "fun_critic"
+    ],
+    "iteration": 4,
+    "status": "analysing_balance",
+    "versions_evaluated": 3,
+    "best_score": 47.59,
+    "messages": 115
+  },
+  {
+    "checkpoint_id": "d6387d7d",
+    "step": 15,
+    "source": "loop",
+    "writes": [],
+    "next": [
+      "balance_analyst"
+    ],
+    "iteration": 4,
+    "status": "simulating",
+    "versions_evaluated": 3,
+    "best_score": 47.59,
+    "messages": 106
+  },
+  {
+    "checkpoint_id": "f3f9b657",
+    "step": 14,
+    "source": "loop",
+    "writes": [],
+    "next": [
+      "simulator"
+    ],
+    "iteration": 4,
+    "status": "validating",
+    "versions_evaluated": 3,
+    "best_score": 47.59,
+    "messages": 106
+  },
+  {
+    "checkpoint_id": "c8750daa",
+    "step": 13,
+    "source": "loop",
+    "writes": [],
+    "next": [
+      "rules_lawyer"
+    ],
+    "iteration": 4,
+    "status": "designing",
+    "versions_evaluated": 3,
+    "best_score": 47.59,
+    "messages": 97
+  },
+  {
+    "checkpoint_id": "107b1760",
+    "step": 12,
+    "source": "loop",
+    "writes": [],
+    "next": [
+      "designer"
+    ],
+    "iteration": 3,
+    "status": "analysing_fun",
+    "versions_evaluated": 3,
+    "best_score": 47.59,
+    "messages": 90
+  },
+  {
+    "checkpoint_id": "55077978",
+    "step": 11,
+    "source": "loop",
+    "writes": [],
+    "next": [
+      "fun_critic"
+    ],
+    "iteration": 3,
+    "status": "analysing_balance",
+    "versions_evaluated": 2,
+    "best_score": 41.21,
+    "messages": 81
+  },
+  {
+    "checkpoint_id": "5ab36b9c",
+    "step": 10,
+    "source": "loop",
+    "writes": [],
+    "next": [
+      "balance_analyst"
+    ],
+    "iteration": 3,
+    "status": "simulating",
+    "versions_evaluated": 2,
+    "best_score": 41.21,
+    "messages": 72
+  },
+  {
+    "checkpoint_id": "eaa358cb",
+    "step": 9,
+    "source": "loop",
+    "writes": [],
+    "next": [
+      "simulator"
+    ],
+    "iteration": 3,
+    "status": "validating",
+    "versions_evaluated": 2,
+    "best_score": 41.21,
+    "messages": 72
+  },
+  {
+    "checkpoint_id": "83ee54bb",
+    "step": 8,
+    "source": "loop",
+    "writes": [],
+    "next": [
+      "rules_lawyer"
+    ],
+    "iteration": 3,
+    "status": "designing",
+    "versions_evaluated": 2,
+    "best_score": 41.21,
+    "messages": 63
+  },
+  {
+    "checkpoint_id": "8e213d3e",
+    "step": 7,
+    "source": "loop",
+    "writes": [],
+    "next": [
+      "designer"
+    ],
+    "iteration": 2,
+    "status": "validating",
+    "versions_evaluated": 2,
+    "best_score": 41.21,
+    "messages": 54
+  },
+  {
+    "checkpoint_id": "7259b299",
+    "step": 6,
+    "source": "loop",
+    "writes": [],
+    "next": [
+      "rules_lawyer"
+    ],
+    "iteration": 2,
+    "status": "designing",
+    "versions_evaluated": 1,
+    "best_score": 41.21,
+    "messages": 45
+  },
+  {
+    "checkpoint_id": "fa54fb0a",
+    "step": 5,
+    "source": "loop",
+    "writes": [],
+    "next": [
+      "designer"
+    ],
+    "iteration": 1,
+    "status": "analysing_fun",
+    "versions_evaluated": 1,
+    "best_score": 41.21,
+    "messages": 36
+  },
+  {
+    "checkpoint_id": "9c61c1fa",
+    "step": 4,
+    "source": "loop",
+    "writes": [],
+    "next": [
+      "fun_critic"
+    ],
+    "iteration": 1,
+    "status": "analysing_balance",
+    "versions_evaluated": 0,
+    "best_score": null,
+    "messages": 27
+  },
+  {
+    "checkpoint_id": "33d3f5ae",
+    "step": 3,
+    "source": "loop",
+    "writes": [],
+    "next": [
+      "balance_analyst"
+    ],
+    "iteration": 1,
+    "status": "simulating",
+    "versions_evaluated": 0,
+    "best_score": null,
+    "messages": 18
+  },
+  {
+    "checkpoint_id": "f9fdbfee",
+    "step": 2,
+    "source": "loop",
+    "writes": [],
+    "next": [
+      "simulator"
+    ],
+    "iteration": 1,
+    "status": "validating",
+    "versions_evaluated": 0,
+    "best_score": null,
+    "messages": 18
+  },
+  {
+    "checkpoint_id": "3e0c8548",
+    "step": 1,
+    "source": "loop",
+    "writes": [],
+    "next": [
+      "rules_lawyer"
+    ],
+    "iteration": 1,
+    "status": "designing",
+    "versions_evaluated": 0,
+    "best_score": null,
+    "messages": 9
+  },
+  {
+    "checkpoint_id": "25365cf9",
+    "step": 0,
+    "source": "loop",
+    "writes": [],
+    "next": [
+      "designer"
+    ],
+    "iteration": 0,
+    "status": "running",
+    "versions_evaluated": 0,
+    "best_score": null,
+    "messages": 0
+  },
+  {
+    "checkpoint_id": "f899260b",
+    "step": -1,
+    "source": "input",
+    "writes": [],
+    "next": [
+      "__start__"
+    ],
+    "iteration": 0,
+    "status": null,
+    "versions_evaluated": 0,
+    "best_score": null,
+    "messages": 0
+  }
+]
