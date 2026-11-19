@@ -1,0 +1,20 @@
+# Benchmark validation of the evaluation metrics
+
+Simulation profile: {'random_games': 4000, 'greedy_games': 1000, 'greedy_vs_random_games': 200, 'mcts_vs_greedy_games': 24, 'mcts_ladder_games': 32, 'mcts_selfplay_games': 24, 'mcts_iterations': 200, 'strong_multiplier': 4, 'rollout_limit': 4, 'greedy_epsilon': 0.1, 'seed': 7}
+
+| Game | P1 share (greedy) | 95% CI | draws | balanced | uncertainty | lead_changes | comebacks | meaningful_choices | skill_depth | length | Fun Score | weakest |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Coin flip (control) | 49.3% | 46%-52% | 0% | yes | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.67 | **6.7** | uncertainty |
+| Tic-tac-toe | 76.1% | 71%-80% | 67% | no | 0.00 | 0.00 | 0.00 | 1.00 | 0.40 | 0.46 | **30.6** | uncertainty |
+| Connect Four | 46.8% | 44%-50% | 0% | yes | 0.89 | 0.07 | 0.14 | 0.70 | 0.72 | 1.00 | **60.3** | lead_changes |
+| Five Stones (seed design) | 53.6% | 50%-57% | 0% | yes | 0.99 | 0.03 | 0.00 | 0.11 | 0.67 | 0.23 | **39.8** | meaningful_choices |
+| Checkers Lite | 50.1% | 47%-53% | 6% | yes | 0.84 | 0.00 | 0.00 | 0.25 | 0.80 | 1.00 | **48.0** | lead_changes |
+| Breakthrough Mini | 47.2% | 44%-50% | 0% | yes | 0.99 | 0.67 | 0.14 | 0.43 | 0.99 | 1.00 | **70.4** | comebacks |
+
+Metric notes:
+- **Coin flip (control)**: uncertainty: outcome becomes clear after 100% of the game on average; lead_changes: 0.00 clear lead changes per game; comebacks: 0/24 winners recovered from a clearly losing position; meaningful_choices: 0% of decisions had a significant value gap >= 0.10 between best and typical action; skill_depth: 4x-budget MCTS scores 53% vs 1x MCTS (32 games); greedy scores 55% vs random (200 games); not significant: ladder, greedy-vs-random; length: 10.0 turns on average (target 12-60)
+- **Tic-tac-toe**: uncertainty: only 2 decisive strong-play games of length >= 6; lead_changes: 0.00 clear lead changes per game; comebacks: too few decisive strong-play games; meaningful_choices: 37% of decisions had a significant value gap >= 0.10 between best and typical action; skill_depth: 4x-budget MCTS scores 52% vs 1x MCTS (32 games); greedy scores 96% vs random (200 games); not significant: ladder; length: 8.8 turns on average (target 12-60)
+- **Connect Four**: uncertainty: outcome becomes clear after 89% of the game on average; lead_changes: 0.12 clear lead changes per game; comebacks: 1/23 winners recovered from a clearly losing position; meaningful_choices: 21% of decisions had a significant value gap >= 0.10 between best and typical action; skill_depth: 4x-budget MCTS scores 69% vs 1x MCTS (32 games); greedy scores 98% vs random (200 games); length: 30.8 turns on average (target 12-60)
+- **Five Stones (seed design)**: uncertainty: outcome becomes clear after 99% of the game on average; lead_changes: 0.04 clear lead changes per game; comebacks: 0/24 winners recovered from a clearly losing position; meaningful_choices: 3% of decisions had a significant value gap >= 0.10 between best and typical action; skill_depth: 4x-budget MCTS scores 66% vs 1x MCTS (32 games); greedy scores 100% vs random (200 games); length: 7.4 turns on average (target 12-60)
+- **Checkers Lite**: uncertainty: outcome becomes clear after 84% of the game on average; lead_changes: 0.00 clear lead changes per game; comebacks: 0/22 winners recovered from a clearly losing position; meaningful_choices: 8% of decisions had a significant value gap >= 0.10 between best and typical action; skill_depth: 4x-budget MCTS scores 73% vs 1x MCTS (32 games); greedy scores 95% vs random (200 games); length: 48.6 turns on average (target 12-60)
+- **Breakthrough Mini**: uncertainty: outcome becomes clear after 99% of the game on average; lead_changes: 1.46 clear lead changes per game; comebacks: 1/24 winners recovered from a clearly losing position; meaningful_choices: 13% of decisions had a significant value gap >= 0.10 between best and typical action; skill_depth: 4x-budget MCTS scores 84% vs 1x MCTS (32 games); greedy scores 100% vs random (200 games); length: 33.0 turns on average (target 12-60)

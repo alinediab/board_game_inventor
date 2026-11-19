@@ -1,0 +1,35 @@
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	designer(designer)
+	rules_lawyer(rules_lawyer)
+	simulator(simulator)
+	balance_analyst(balance_analyst)
+	fun_critic(fun_critic)
+	finalize(finalize)
+	rulebook_writer(rulebook_writer)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> designer;
+	balance_analyst -.-> designer;
+	balance_analyst -.-> finalize;
+	balance_analyst -.-> fun_critic;
+	designer -.-> finalize;
+	designer -.-> rules_lawyer;
+	finalize -. &nbsp;end&nbsp; .-> __end__;
+	finalize -.-> rulebook_writer;
+	fun_critic -.-> designer;
+	fun_critic -.-> finalize;
+	rules_lawyer -.-> designer;
+	rules_lawyer -.-> finalize;
+	rules_lawyer -.-> simulator;
+	simulator -.-> balance_analyst;
+	simulator -.-> designer;
+	simulator -.-> finalize;
+	rulebook_writer --> __end__;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc

@@ -1,0 +1,45 @@
+digraph G {
+  rankdir=TB; nodesep=0.5; ranksep=0.45;
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, color="#52514e"];
+  edge [fontname="Helvetica", fontsize=9, color="#52514e", fontcolor="#52514e"];
+  "__start__" [label="START", fillcolor="#ffffff", shape=oval];
+  "designer" [label="Game Designer
+(LLM + design RAG,
+mechanics catalogue)", fillcolor="#dbe8f8"];
+  "rules_lawyer" [label="Rules Lawyer
+(LLM + rule validation
+tool)", fillcolor="#dbe8f8"];
+  "simulator" [label="Game Simulator
+(Python engine, no LLM:
+random / greedy / MCTS)", fillcolor="#e6e5e0"];
+  "balance_analyst" [label="Balance Analyst
+(LLM + balance stats,
+matchups, balance RAG)", fillcolor="#dbe8f8"];
+  "fun_critic" [label="Fun Critic
+(LLM + fun metrics,
+engagement RAG)", fillcolor="#dbe8f8"];
+  "finalize" [label="Finalize
+(select best valid
+version, no LLM)", fillcolor="#e6e5e0"];
+  "rulebook_writer" [label="Rulebook Writer
+(LLM + rules reference,
+example game, RAG)", fillcolor="#dbe8f8"];
+  "__end__" [label="END", fillcolor="#ffffff", shape=oval];
+  "__start__" -> "designer" [label=""];
+  "balance_analyst" -> "designer" [label="unbalanced", style=dashed];
+  "balance_analyst" -> "finalize" [label="unbalanced, budget used", style=dashed];
+  "balance_analyst" -> "fun_critic" [label="balanced", style=dashed];
+  "designer" -> "finalize" [label="repeated LLM failure", style=dashed];
+  "designer" -> "rules_lawyer" [label="RuleSet", style=dashed];
+  "finalize" -> "__end__" [label="no valid game", style=dashed];
+  "finalize" -> "rulebook_writer" [label="best valid game", style=dashed];
+  "fun_critic" -> "designer" [label="fun < min", style=dashed];
+  "fun_critic" -> "finalize" [label="fun >= min OR budget used", style=dashed];
+  "rules_lawyer" -> "designer" [label="invalid", style=dashed];
+  "rules_lawyer" -> "finalize" [label="invalid, budget used", style=dashed];
+  "rules_lawyer" -> "simulator" [label="valid", style=dashed];
+  "simulator" -> "balance_analyst" [label="ok", style=dashed];
+  "simulator" -> "designer" [label="engine error", style=dashed];
+  "simulator" -> "finalize" [label="error, budget used", style=dashed];
+  "rulebook_writer" -> "__end__" [label=""];
+}

@@ -1,0 +1,265 @@
+{
+  "profile": "thorough",
+  "config": {
+    "random_games": 4000,
+    "greedy_games": 1000,
+    "greedy_vs_random_games": 200,
+    "mcts_vs_greedy_games": 24,
+    "mcts_ladder_games": 32,
+    "mcts_selfplay_games": 24,
+    "mcts_iterations": 200,
+    "strong_multiplier": 4,
+    "rollout_limit": 4,
+    "greedy_epsilon": 0.1,
+    "seed": 7,
+    "workers": 2
+  },
+  "results": {
+    "Coin flip (control)": {
+      "games_simulated": 5280,
+      "seconds": 1.6,
+      "p1_share_decisive": 0.493,
+      "p1_share_ci95": [
+        0.4620988422512973,
+        0.5239547343289122
+      ],
+      "p1_win_rate": 0.493,
+      "p2_win_rate": 0.507,
+      "draw_rate": 0.0,
+      "random_p1_share": 0.49325,
+      "mcts_p1_share": 0.5416666666666666,
+      "balanced": true,
+      "violations": [],
+      "ladder_score": 0.53125,
+      "greedy_vs_random_score": 0.55,
+      "mcts_vs_greedy_score": 0.5833333333333334,
+      "avg_turns_mcts": 10.0,
+      "fun_score": 6.67,
+      "weakest": "uncertainty",
+      "agency": 0.0,
+      "unreliable": [],
+      "metrics": {
+        "uncertainty": 0.0,
+        "lead_changes": 0.0,
+        "comebacks": 0.0,
+        "meaningful_choices": 0.0,
+        "skill_depth": 0.0,
+        "length": 0.667
+      },
+      "metric_notes": {
+        "uncertainty": "outcome becomes clear after 100% of the game on average",
+        "lead_changes": "0.00 clear lead changes per game",
+        "comebacks": "0/24 winners recovered from a clearly losing position",
+        "meaningful_choices": "0% of decisions had a significant value gap >= 0.10 between best and typical action",
+        "skill_depth": "4x-budget MCTS scores 53% vs 1x MCTS (32 games); greedy scores 55% vs random (200 games); not significant: ladder, greedy-vs-random",
+        "length": "10.0 turns on average (target 12-60)"
+      }
+    },
+    "Tic-tac-toe": {
+      "games_simulated": 5280,
+      "seconds": 2.9,
+      "p1_share_decisive": 0.7614678899082569,
+      "p1_share_ci95": [
+        0.712406997844771,
+        0.8044566613806711
+      ],
+      "p1_win_rate": 0.249,
+      "p2_win_rate": 0.078,
+      "draw_rate": 0.673,
+      "random_p1_share": 0.673781367176233,
+      "mcts_p1_share": 1.0,
+      "balanced": false,
+      "violations": [
+        "First-player advantage: Player 1 wins 76.1% of decisive greedy_selfplay games (raw 24.9%, 95% CI 71.2%-80.4%); threshold 55%.",
+        "Too drawish: 67.3% of greedy_selfplay games are draws (threshold 50%)."
+      ],
+      "ladder_score": 0.515625,
+      "greedy_vs_random_score": 0.9575,
+      "mcts_vs_greedy_score": 0.625,
+      "avg_turns_mcts": 8.75,
+      "fun_score": 30.58,
+      "weakest": "uncertainty",
+      "agency": 1.0,
+      "unreliable": [
+        "uncertainty",
+        "comebacks"
+      ],
+      "metrics": {
+        "uncertainty": 0.0,
+        "lead_changes": 0.0,
+        "comebacks": 0.0,
+        "meaningful_choices": 1.0,
+        "skill_depth": 0.4,
+        "length": 0.458
+      },
+      "metric_notes": {
+        "uncertainty": "only 2 decisive strong-play games of length >= 6",
+        "lead_changes": "0.00 clear lead changes per game",
+        "comebacks": "too few decisive strong-play games",
+        "meaningful_choices": "37% of decisions had a significant value gap >= 0.10 between best and typical action",
+        "skill_depth": "4x-budget MCTS scores 52% vs 1x MCTS (32 games); greedy scores 96% vs random (200 games); not significant: ladder",
+        "length": "8.8 turns on average (target 12-60)"
+      }
+    },
+    "Connect Four": {
+      "games_simulated": 5280,
+      "seconds": 27.3,
+      "p1_share_decisive": 0.468,
+      "p1_share_ci95": [
+        0.43725466363411436,
+        0.49899025787541484
+      ],
+      "p1_win_rate": 0.468,
+      "p2_win_rate": 0.532,
+      "draw_rate": 0.0,
+      "random_p1_share": 0.5572538210974693,
+      "mcts_p1_share": 0.4782608695652174,
+      "balanced": true,
+      "violations": [],
+      "ladder_score": 0.6875,
+      "greedy_vs_random_score": 0.985,
+      "mcts_vs_greedy_score": 0.7083333333333334,
+      "avg_turns_mcts": 30.75,
+      "fun_score": 60.26,
+      "weakest": "lead_changes",
+      "agency": 1.0,
+      "unreliable": [],
+      "metrics": {
+        "uncertainty": 0.887,
+        "lead_changes": 0.067,
+        "comebacks": 0.145,
+        "meaningful_choices": 0.705,
+        "skill_depth": 0.721,
+        "length": 1.0
+      },
+      "metric_notes": {
+        "uncertainty": "outcome becomes clear after 89% of the game on average",
+        "lead_changes": "0.12 clear lead changes per game",
+        "comebacks": "1/23 winners recovered from a clearly losing position",
+        "meaningful_choices": "21% of decisions had a significant value gap >= 0.10 between best and typical action",
+        "skill_depth": "4x-budget MCTS scores 69% vs 1x MCTS (32 games); greedy scores 98% vs random (200 games)",
+        "length": "30.8 turns on average (target 12-60)"
+      }
+    },
+    "Five Stones (seed design)": {
+      "games_simulated": 5280,
+      "seconds": 15.6,
+      "p1_share_decisive": 0.535678391959799,
+      "p1_share_ci95": [
+        0.504611624820709,
+        0.5664707169640145
+      ],
+      "p1_win_rate": 0.533,
+      "p2_win_rate": 0.462,
+      "draw_rate": 0.005,
+      "random_p1_share": 0.5409423028470648,
+      "mcts_p1_share": 0.7916666666666666,
+      "balanced": true,
+      "violations": [],
+      "ladder_score": 0.65625,
+      "greedy_vs_random_score": 1.0,
+      "mcts_vs_greedy_score": 0.4166666666666667,
+      "avg_turns_mcts": 7.375,
+      "fun_score": 39.81,
+      "weakest": "meaningful_choices",
+      "agency": 1.0,
+      "unreliable": [],
+      "metrics": {
+        "uncertainty": 0.995,
+        "lead_changes": 0.025,
+        "comebacks": 0.0,
+        "meaningful_choices": 0.113,
+        "skill_depth": 0.668,
+        "length": 0.229
+      },
+      "metric_notes": {
+        "uncertainty": "outcome becomes clear after 99% of the game on average",
+        "lead_changes": "0.04 clear lead changes per game",
+        "comebacks": "0/24 winners recovered from a clearly losing position",
+        "meaningful_choices": "3% of decisions had a significant value gap >= 0.10 between best and typical action",
+        "skill_depth": "4x-budget MCTS scores 66% vs 1x MCTS (32 games); greedy scores 100% vs random (200 games)",
+        "length": "7.4 turns on average (target 12-60)"
+      }
+    },
+    "Checkers Lite": {
+      "games_simulated": 5280,
+      "seconds": 34.5,
+      "p1_share_decisive": 0.5005313496280552,
+      "p1_share_ci95": [
+        0.4686471326443424,
+        0.5324112458182484
+      ],
+      "p1_win_rate": 0.471,
+      "p2_win_rate": 0.47,
+      "draw_rate": 0.059,
+      "random_p1_share": 0.4793491864831039,
+      "mcts_p1_share": 0.45454545454545453,
+      "balanced": true,
+      "violations": [],
+      "ladder_score": 0.734375,
+      "greedy_vs_random_score": 0.9525,
+      "mcts_vs_greedy_score": 0.9583333333333334,
+      "avg_turns_mcts": 48.583333333333336,
+      "fun_score": 47.99,
+      "weakest": "lead_changes",
+      "agency": 1.0,
+      "unreliable": [],
+      "metrics": {
+        "uncertainty": 0.837,
+        "lead_changes": 0.0,
+        "comebacks": 0.0,
+        "meaningful_choices": 0.252,
+        "skill_depth": 0.802,
+        "length": 1.0
+      },
+      "metric_notes": {
+        "uncertainty": "outcome becomes clear after 84% of the game on average",
+        "lead_changes": "0.00 clear lead changes per game",
+        "comebacks": "0/22 winners recovered from a clearly losing position",
+        "meaningful_choices": "8% of decisions had a significant value gap >= 0.10 between best and typical action",
+        "skill_depth": "4x-budget MCTS scores 73% vs 1x MCTS (32 games); greedy scores 95% vs random (200 games)",
+        "length": "48.6 turns on average (target 12-60)"
+      }
+    },
+    "Breakthrough Mini": {
+      "games_simulated": 5280,
+      "seconds": 65.0,
+      "p1_share_decisive": 0.472,
+      "p1_share_ci95": [
+        0.44122453928293626,
+        0.5029897670379017
+      ],
+      "p1_win_rate": 0.472,
+      "p2_win_rate": 0.528,
+      "draw_rate": 0.0,
+      "random_p1_share": 0.5265,
+      "mcts_p1_share": 0.75,
+      "balanced": true,
+      "violations": [],
+      "ladder_score": 0.84375,
+      "greedy_vs_random_score": 1.0,
+      "mcts_vs_greedy_score": 0.25,
+      "avg_turns_mcts": 33.0,
+      "fun_score": 70.43,
+      "weakest": "comebacks",
+      "agency": 1.0,
+      "unreliable": [],
+      "metrics": {
+        "uncertainty": 0.99,
+        "lead_changes": 0.673,
+        "comebacks": 0.139,
+        "meaningful_choices": 0.434,
+        "skill_depth": 0.989,
+        "length": 1.0
+      },
+      "metric_notes": {
+        "uncertainty": "outcome becomes clear after 99% of the game on average",
+        "lead_changes": "1.46 clear lead changes per game",
+        "comebacks": "1/24 winners recovered from a clearly losing position",
+        "meaningful_choices": "13% of decisions had a significant value gap >= 0.10 between best and typical action",
+        "skill_depth": "4x-budget MCTS scores 84% vs 1x MCTS (32 games); greedy scores 100% vs random (200 games)",
+        "length": "33.0 turns on average (target 12-60)"
+      }
+    }
+  }
+}

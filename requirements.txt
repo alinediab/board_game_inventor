@@ -1,0 +1,19 @@
+# Tested with Python 3.10 and 3.13. Versions match the COE548 course stack
+# (langchain 0.3.27 / langgraph 0.6.6 / langchain-openai 0.3.28 / pydantic 2.11.7).
+langchain==0.3.27
+langchain-core==0.3.86
+langchain-openai==0.3.28
+langchain-google-genai==2.1.12      # optional: only needed for LLM_PROVIDER=google
+langchain-chroma==0.2.6
+langchain-text-splitters==0.3.11
+langgraph==0.6.6
+langgraph-checkpoint==2.1.2
+langgraph-prebuilt==0.6.5
+chromadb==1.5.9
+pydantic==2.11.7
+python-dotenv==1.1.1
+streamlit==1.65.0
+pandas==2.3.3
+matplotlib==3.10.9
+numpy==2.2.6
+pytest==9.2.0
