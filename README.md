@@ -187,4 +187,4 @@ main.py  app.py  config.py  requirements.txt  .env.example
 - Libraries: LangChain, LangGraph, Pydantic, Chroma, Streamlit, Matplotlib, pandas, pytest.
 - Algorithms: UCT (Kocsis & Szepesvari, 2006); MCTS survey (Browne et al., 2012); decisive moves (Teytaud & Teytaud, 2010); implicit minimax backups (Lanctot et al., 2014); Wilson score interval.
 - Game-design ideas (summarised in our own words in `rag/documents/`, each file lists its sources): Browne (2008) and Browne & Maire (2010) on automated game evaluation; Salen & Zimmerman (2003); Schell (2008); Koster (2004); Elias, Garfield & Gutschera (2012); Lantz et al. (2017); Jaffe et al. (2012); Allis (1994); Wu & Huang (2006); Troyka's Breakthrough (2000).
-- Code: written for this project. No third-party code was copied beyond the course patterns listed above.
+- Code: no third-party code was copied beyond the course patterns listed above.
