@@ -36,7 +36,10 @@ with st.sidebar:
     seed = st.number_input("Random seed", value=7, step=1)
     start = st.button("Start game generation", type="primary", use_container_width=True)
     st.divider()
-    st.caption(f"Provider: {config.LLM_PROVIDER} / {config.LLM_MODEL}")
+    if dry_run:
+        st.caption("Mode · Dry run with scripted designs")
+    else:
+        st.caption(f"Mode · Live LLM · {config.LLM_PROVIDER} / {config.LLM_MODEL}")
 
 key = "session_dry" if dry_run else "session_real"
 if key not in st.session_state:

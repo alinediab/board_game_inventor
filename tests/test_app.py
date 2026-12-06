@@ -145,3 +145,25 @@ def test_playground_starts_valid_rejected_versions_as_experimental():
     assert not at.exception
     assert at.session_state["match-experimental"].iteration == 2
     assert any("Experimental game" in element.value for element in at.info)
+
+
+def test_playground_identifies_and_opens_follow_up_selection():
+    rules = tic_tac_toe()
+    revised = rules.model_copy(update={"name": "Revised game"})
+    original = IterationRecord(iteration=1, name=rules.name, fingerprint=rules.fingerprint(), ruleset=rules,
+                               valid=True, outcome="rejected_balance")
+    new = original.model_copy(update={"iteration": 2, "name": revised.name, "ruleset": revised})
+    design = GameDesignState(history=[original, new], best_iteration=2, iteration=2, final_ruleset=revised,
+                             follow_up_from_iteration=1)
+    app = os.path.join(os.path.dirname(__file__), "..", "app.py")
+    at = AppTest.from_file(app)
+    at.session_state["session_real"] = SimpleNamespace(state=lambda _: design)
+    at.session_state["thread-session_real"] = "follow-up"
+    at.session_state["match-follow-up"] = Match(rules, 1, "random", 0, SimulationConfig())
+    at.session_state["studio-view"] = "The Playground"
+    at.run()
+    assert any("This match uses iteration 1" in item.value for item in at.info)
+    next(b for b in at.button if b.label == "Play the selected version").click().run()
+    assert not at.exception
+    assert at.session_state["match-follow-up"].game.rules == revised
+    assert at.session_state["match-follow-up"].iteration == 2

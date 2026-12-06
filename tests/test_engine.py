@@ -112,6 +112,32 @@ class TestValidator:
         t = tic_tac_toe(); t.turn.pie_rule = True
         assert validate_ruleset(t).is_valid
 
+    @pytest.mark.parametrize("constraint", [
+        PlacementConstraint.ANYWHERE, PlacementConstraint.ADJACENT_TO_OWN, PlacementConstraint.ADJACENT_TO_ANY,
+    ])
+    def test_far_row_race_rejects_winning_opening_placement(self, constraint):
+        rules = breakthrough_mini(rows=10, cols=10)
+        rules.setup = []
+        rules.placement = PlacementRules(enabled=True, piece="pawn", reserve_per_player=12, constraint=constraint)
+        game = RuleSetGame(rules)
+        state = game.initial_state()
+        action = ("place", game.geom.idx(9, 0))
+        assert action in game.legal_moves(state)
+        assert game.apply(state, action).winner == 0
+        verdict = validate_ruleset(rules, smoke_games=0)
+        assert not verdict.is_valid
+        assert any(e.code == "opening_far_row_win" and "place a9" in e.message for e in verdict.errors)
+
+    def test_far_row_race_rejects_winning_opening_slide(self):
+        rules = breakthrough_mini()
+        rules.setup = [SetupEntry(piece="pawn", row=0, cols=[0])]
+        rules.pieces[0].movements = [MovementRule(directions=Direction.FORWARD_DIAGONAL, max_distance=5),
+                                     MovementRule(directions=Direction.FORWARD, max_distance=5,
+                                                  capture=CaptureMode.DISPLACE)]
+        verdict = validate_ruleset(rules, smoke_games=0)
+        assert not verdict.is_valid
+        assert any(e.code == "opening_far_row_win" and "a0-f5" in e.message for e in verdict.errors)
+
     def test_knight_jump_and_dead_movement(self):
         r = breakthrough_mini()
         r.pieces[0].movements.append(MovementRule(directions=Direction.KNIGHT, capture=CaptureMode.JUMP))

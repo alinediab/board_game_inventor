@@ -28,6 +28,9 @@ Design rules:
 - Every game must be able to end: set end.max_turns (6-300) and sensible outcomes.
 - Symbols must be single distinct letters. For symmetric starts use mirror_setup=true and list player 0 entries only.
 - 'forward' means towards the opponent; row 0 is Player 1's home row.
+- For a far-row race, test the opening for an instant win. Placing a qualifying piece directly on the far row
+  wins, and adjacency placement allows the first piece anywhere on an empty board. Home-row-only placement
+  is unsupported. Use mirrored setup near the home rows with placement disabled, or choose another win condition.
 
 When revising after feedback:
 - Fix blocking validation errors while carrying forward the original improvement objective and the latest measured imbalance.

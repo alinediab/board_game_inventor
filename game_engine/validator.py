@@ -211,6 +211,13 @@ def validate_ruleset(rules: RuleSet, smoke_games: int = 30, seed: int = 0) -> Va
     if e.komi and not e.has_score_outcome:
         W("komi_unused", "komi is set but no outcome is decided by score, so it has no effect.")
 
+    if not errs and any(w.type == WinType.REACH_FAR_ROW for w in rules.win_conditions):
+        if opening_win := _opening_far_row_win(rules):
+            E("opening_far_row_win", f"Player 1 can win on the first action with '{opening_win}'.",
+              "Start racing pieces near their own home rows with mirrored setup and disable placement, "
+              "or use a different win condition. On an empty board, adjacency placement allows the first "
+              "piece anywhere. The engine has no home-row-only placement constraint.")
+
     # ---------------------------------------------------------- smoke test
     smoke = None
     if not errs:
@@ -224,6 +231,19 @@ def validate_ruleset(rules: RuleSet, smoke_games: int = 30, seed: int = 0) -> Va
         elif smoke.games and smoke.avg_turns < 4:
             W("very_short", f"Smoke-test games last only {smoke.avg_turns:.1f} turns on average.")
     return ValidationResult(is_valid=not errs, errors=errs, warnings=warns, smoke_test=smoke)
+
+
+def _opening_far_row_win(rules: RuleSet) -> str | None:
+    from .engine import RuleSetGame
+    from .move_generator import describe_move
+
+    game = RuleSetGame(rules)
+    state = game.initial_state()
+    for action in game.legal_moves(state):
+        result = game.apply(state, action)
+        if result.end_reason == "Player 1 reached the far row":
+            return describe_move(action, game.geom)
+    return None
 
 
 def _smoke_test(rules: RuleSet, n: int, seed: int) -> SmokeTest:

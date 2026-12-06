@@ -178,9 +178,15 @@ def reset_match(key, match):
 
 
 def improved_game(thread, design, match):
-    if design.playtest is None or design.playtest_retained or design.best_iteration == match.iteration:
+    if not design.follow_up_from_iteration or design.playtest_retained:
         return
-    if design.final_ruleset is None or design.best_iteration <= design.follow_up_from_iteration:
+    if design.final_ruleset is None or design.best_iteration is None:
+        return
+    if design.best_iteration <= design.follow_up_from_iteration:
+        if design.playtest is None:
+            st.info(f"The follow-up kept iteration {design.best_iteration}. No revised version was selected.")
+        return
+    if design.best_iteration == match.iteration:
         return
 
     def start_improved():
@@ -188,8 +194,14 @@ def improved_game(thread, design, match):
                                                      match.opponent, match.human, match.config)
         st.session_state["studio-view"] = "The Playground"
 
-    st.success(f"Improved game available · {design.final_ruleset.name}, iteration {design.best_iteration}")
-    st.button("Play the improved game", type="primary", on_click=start_improved)
+    if design.playtest is not None:
+        st.success(f"Improved game available · {design.final_ruleset.name}, iteration {design.best_iteration}")
+        st.button("Play the improved game", type="primary", on_click=start_improved)
+    else:
+        version = next(r for r in design.history if r.iteration == design.best_iteration)
+        st.info(f"This match uses iteration {match.iteration}. The Studio selected iteration {version.iteration} "
+                f"after the follow-up · {game_status(version)}.")
+        st.button("Play the selected version", type="primary", on_click=start_improved)
 
 
 def playtest_form(match: Match, cursor: int) -> PlaytestReport | None:
