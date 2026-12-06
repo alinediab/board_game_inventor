@@ -1,6 +1,7 @@
 """Agent 4 - Fun Critic (LLM, tools: fun metrics + engagement RAG)."""
 from __future__ import annotations
 
+from graph.playtest import revision_regression
 from graph.state import AgentFeedback, IterationRecord
 from tools.fun_metrics_tool import make_fun_metrics_tool
 from tools.rag_tool import make_rag_tool
@@ -71,11 +72,15 @@ def fun_critic_node(state, deps: Deps) -> dict:
                              fingerprint=state.current_ruleset.fingerprint(), ruleset=state.current_ruleset,
                              valid=True, outcome="accepted" if passed else "rejected_fun",
                              changes_summary=state.designer_changes, **fields)
+    if state.playtest and passed:
+        record.playtest_regression = revision_regression(state, record)
+        if record.playtest_regression:
+            record.outcome = "rejected_playtest"
     updates["history"] = [record]
     updates.update(best_update(state, record))
     updates["feedback"] = [AgentFeedback(
         agent="Fun Critic", iteration=state.iteration,
         summary=(f"Fun Score {fun.fun_score:.1f} ({'meets' if passed else 'below'} the minimum "
                  f"{state.min_fun_score:.0f}). Weakest: {report.weakest_aspect}. Diagnosis: {report.diagnosis}"),
-        suggestions=[report.suggested_modification])]
+        suggestions=[report.suggested_modification] + ([record.playtest_regression] if record.playtest_regression else []))]
     return updates

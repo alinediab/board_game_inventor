@@ -45,9 +45,11 @@ def route_after_balance(state) -> str:
 
 def route_after_fun(state) -> str:
     if state.fun_metrics is not None and state.fun_metrics.fun_score >= state.min_fun_score:
+        if state.playtest and state.history[-1].playtest_regression:
+            return _retry_or_finalize(state)
         return "finalize"
     return _retry_or_finalize(state)
 
 
 def route_after_finalize(state) -> str:
-    return "rulebook_writer" if state.final_ruleset is not None else "end"
+    return "rulebook_writer" if state.final_ruleset is not None and not state.playtest_retained else "end"

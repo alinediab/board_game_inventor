@@ -17,10 +17,11 @@ from game_engine.describe import describe_rules
 from game_engine.engine import RuleSetGame
 from graph.runner import DRY_RUN_BANNER, Session, preflight, save_outputs
 from graph.workflow import new_thread_id
+from playground_ui import improved_game, playtest_form, render_playground, render_replay
+from discussion_room_ui import render_entry, run_stream
 
 st.set_page_config(page_title="Board Game Inventor", layout="wide")
-st.title("The Board Game Inventor")
-st.caption("Five LangGraph agents invent, validate, simulate, evaluate and improve a board game.")
+st.title("Board Game Inventor")
 
 # ----------------------------------------------------------------- sidebar
 with st.sidebar:
@@ -40,8 +41,7 @@ with st.sidebar:
 key = "session_dry" if dry_run else "session_real"
 if key not in st.session_state:
     st.session_state[key] = None
-if "thread" not in st.session_state:
-    st.session_state.thread = None
+thread_key = f"thread-{key}"
 
 
 def get_session() -> Session:
@@ -51,18 +51,6 @@ def get_session() -> Session:
         workers = 1 if (os.name == "nt" and not os.getenv("BGI_WORKERS")) else None
         st.session_state[key] = Session(dry_run=dry_run, workers=workers)
     return st.session_state[key]
-
-
-def run_stream(stream, box):
-    for node, upd in stream:
-        msg = f"**{node}** -> updated `{', '.join(sorted(upd.keys()))}`"
-        if upd.get("validation") is not None and node == "rules_lawyer":
-            msg += " | " + ("VALID" if upd["validation"].is_valid else "INVALID")
-        if upd.get("fun_metrics") is not None:
-            b = upd["balance_stats"]
-            msg += f" | P1 share {b.primary.first_player_decisive_share:.1%} | Fun {upd['fun_metrics'].fun_score:.1f}" \
-                if b.primary.first_player_decisive_share is not None else ""
-        box.write(msg)
 
 
 if dry_run:
@@ -75,20 +63,45 @@ if start:
     else:
         session = get_session()
         thread = new_thread_id()
-        st.session_state.thread = thread
-        with st.status(f"Running thread `{thread}`...", expanded=True) as box:
-            _, stream = session.start(brief, thread, iterations, float(min_fun), profile, int(seed), verbose=False)
-            run_stream(stream, box)
-            box.update(label=f"Thread `{thread}` finished", state="complete")
+        st.session_state[thread_key] = thread
+        st.session_state["studio-view"] = "The Studio"
+        _, stream = session.start(brief, thread, iterations, float(min_fun), profile, int(seed), verbose=False)
+        run_stream(session, thread, stream, f"Running thread `{thread}`…", f"Thread `{thread}` finished")
         save_outputs(session, thread)
 
-thread = st.session_state.thread
+thread = st.session_state.get(thread_key)
 session = st.session_state[key]
 if not thread or session is None:
     st.info("Configure the run in the sidebar and press **Start game generation**.")
     st.stop()
 
 S = session.state(thread)
+view = st.radio("Studio navigation", ["The Studio", "The Playground", "Behind the Victory"], horizontal=True,
+                label_visibility="collapsed", key="studio-view")
+if view != "The Studio":
+    if view == "The Playground":
+        match = render_playground(thread, S)
+        cursor = len(match.actions) if match else 0
+    else:
+        match, cursor = render_replay(thread, S)
+    if match:
+        if S.playtest_retained:
+            st.info(f"The previous game remains available. {S.playtest_retained}")
+        accepted_match = any(r.iteration == match.iteration and r.accepted for r in S.history)
+        if accepted_match and (report := playtest_form(match, cursor)) is not None:
+            try:
+                run_stream(session, thread, session.hack(thread, report),
+                           "Investigating your playtest report…", "Playtest review finished")
+            except Exception:
+                st.error("The playtest review stopped before it could finish. Your match is still available.")
+            else:
+                S = session.state(thread)
+                save_outputs(session, thread)
+                if S.playtest_retained:
+                    st.info(f"The previous game remains available. {S.playtest_retained}")
+        improved_game(thread, S, match)
+    st.stop()
+
 c1, c2, c3, c4, c5 = st.columns(5)
 c1.metric("Status", S.status)
 c2.metric("Iterations", S.iteration)
@@ -96,13 +109,17 @@ c3.metric("Best iteration", S.best_iteration if S.best_iteration is not None els
 c4.metric("Games simulated", f"{S.total_games_simulated:,}")
 c5.metric("LLM calls", S.llm_calls)
 
+if not start and (entries := st.session_state.get(f"discussion-room-{thread}")):
+    with st.expander("Agent Discussion Room"):
+        for entry in entries:
+            render_entry(entry)
+
 with st.expander("Continue this thread (checkpoint continuity)"):
     fb = st.text_input("Follow-up request", "Make games a little shorter while keeping them balanced.")
     extra = st.number_input("Extra iterations", 1, 5, 2)
     if st.button("Continue from checkpoint"):
-        with st.status("Continuing from the saved checkpoint...", expanded=True) as box:
-            run_stream(session.follow_up(thread, fb, int(extra)), box)
-            box.update(label="Follow-up finished", state="complete")
+        run_stream(session, thread, session.follow_up(thread, fb, int(extra)),
+                   "Continuing from the saved checkpoint…", "Follow-up finished")
         save_outputs(session, thread)
         st.rerun()
 
@@ -227,4 +244,5 @@ with tabs[8]:
         st.write("**Handled errors / notes:**")
         st.code("\n".join(S.errors))
     with st.expander("Raw state (excluding messages and traces)"):
-        st.json(json.loads(S.model_dump_json(exclude={"messages", "message_log", "simulation", "history"})))
+        st.json(json.loads(S.model_dump_json(exclude={"messages", "message_log", "simulation", "simulation_cache",
+                                                     "history"})))

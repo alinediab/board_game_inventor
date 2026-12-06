@@ -11,10 +11,14 @@ from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, Tool
 from pydantic import ValidationError
 
 from agents.base import AgentFailure, run_agent
-from agents.common import Deps
-from agents.schemas import DesignerOutput, FunReport, RulesValidationReport
+from agents.common import Deps, make_context
+from agents.schemas import BalanceReport, DesignerOutput, FunReport, RulesValidationReport
 from game_engine.examples import breakthrough_mini, seed_design, tic_tac_toe
+from game_engine.playground import Match
+from game_engine.simulator import MatchupResult, SimulationResults
 from graph import routing
+from graph.playtest import PlaytestReport, position_snapshot, probe_position, regression_reason
+from graph.runner import Session
 from graph.state import GameDesignState
 from graph.workflow import (build_graph, checkpoint_summary, follow_up_input, get_state, run_config,
                             start_input)
@@ -220,6 +224,146 @@ class TestWorkflow:
         assert len(checkpoint_summary(g, "t-ckpt")) > len(rows)
         # a different thread is independent
         assert get_state(g, "t-other").iteration == 0
+
+    def test_failed_revision_history_reuses_simulation_and_keeps_follow_up(self, store, monkeypatch):
+        original = breakthrough_mini()
+        original.turn.actions_per_turn = 2
+        invalid = original.model_copy(deep=True)
+        invalid.turn.first_turn_actions = 2
+        invalid.turn.pie_rule = True
+        renamed = original.model_copy(deep=True)
+        renamed.name, renamed.description, renamed.design_rationale = "New name", "New prose", "New rationale"
+        renamed.pieces[0].symbol = "Q"
+        renamed.end.komi = 0.5
+        invalid_again = invalid.model_copy(deep=True)
+        invalid_again.end.komi = 0.5
+        shorter = original.model_copy(deep=True)
+        shorter.end.max_turns -= 20
+        calls = []
+
+        def simulate(rules, cfg, progress=None):
+            calls.append((rules.fingerprint(), cfg.seed, cfg.mcts_iterations))
+            result = MatchupResult(label="greedy_selfplay", strategy_a="greedy", strategy_b="greedy",
+                                   games=100, seat0_wins=16, seat1_wins=84, avg_turns=12)
+            return SimulationResults(ruleset_fingerprint=rules.fingerprint(), config=cfg,
+                                     matchups={"greedy_selfplay": result}, total_games=100, seconds=1)
+
+        class RepeatingAnalyst(ScriptedChatModel):
+            def _build(self, schema, messages):
+                output = super()._build(schema, messages)
+                if schema is BalanceReport:
+                    output.suggested_modifications = ["turn.pie_rule: true", "Add Komi 0.5",
+                                                      "Raise turn.first_turn_actions to 2"]
+                return output
+
+        monkeypatch.setattr("tools.simulation_tool.run_simulation_suite", simulate)
+        model = RepeatingAnalyst(designs=[original, invalid, renamed, invalid_again, shorter])
+        graph = build_graph(Deps(model_factory=lambda _: model, rag_store=store, sim_workers=1))
+        thread = "revision-loop"
+        initial = run(graph, thread, max_iter=3)
+        assert initial.iteration == 3 and initial.total_games_simulated == 100
+        assert initial.history[0].fingerprint == initial.history[2].fingerprint
+        assert initial.history[2].simulation_reused_from == 1 and initial.history[2].games_simulated == 0
+        assert initial.history[0].first_player_share == initial.history[2].first_player_share == .16
+        assert initial.balance_report.suggested_modifications == ["Raise turn.first_turn_actions to 2"]
+
+        request = "Keep the tempo fix and shorten games."
+        follow_up = follow_up_input(graph, thread, request, extra_iterations=2)
+        graph.invoke(follow_up, run_config(thread, 5))
+        final = get_state(graph, thread)
+        assert final.iteration == final.max_iterations == 5
+        assert [r.iteration for r in final.history] == [1, 2, 3, 4, 5]
+        assert [r.outcome for r in final.history] == [
+            "rejected_balance", "rejected_by_rules_lawyer", "rejected_balance",
+            "rejected_by_rules_lawyer", "rejected_balance",
+        ]
+        assert sum(entry.startswith("finalize") for entry in final.route_log) == 2
+        assert len(calls) == 2 and calls[0][0] != calls[1][0]
+        assert final.total_games_simulated == 200
+        tasks = {r["iteration"]: r["content"] for r in reversed(final.message_log)
+                 if r["agent"] == "Game Designer" and r["kind"] == "HUMAN"}
+        for i in (3, 5):
+            assert "pie_rule_unsupported" in tasks[i] and "P1 won 16.0%" in tasks[i]
+            assert "first_turn_actions=1, actions_per_turn=2" in tasks[i]
+            assert "Raise turn.first_turn_actions to 2" in tasks[i]
+        assert "reused simulation from iteration 1" in tasks[5]
+        assert request in tasks[4] and request in tasks[5]
+
+        for changes in ({"seed": 8}, {"seed": 8, "sim_profile": "standard"}):
+            follow_up = follow_up_input(graph, thread, request, extra_iterations=1)
+            graph.invoke(follow_up | changes, run_config(thread, follow_up["max_iterations"]))
+        assert len(calls) == 4 and calls[-2][1] == calls[-1][1] == 8 and calls[-2][2] != calls[-1][2]
+
+    def test_iteration_budgets_require_positive_limits_and_a_finished_thread(self):
+        graph = build_graph()
+        with pytest.raises(ValueError, match="Maximum iterations"):
+            start_input("test", 0, 0, "quick")
+        with pytest.raises(ValueError, match="extra iteration"):
+            follow_up_input(graph, "missing", "test", 0)
+        with pytest.raises(ValueError, match="finished thread"):
+            follow_up_input(graph, "missing", "test")
+
+    def test_playtest_checkpoint_retains_game_and_rulebook_after_regression(self, store, monkeypatch):
+        session = Session(workers=1)
+        revision = seed_design()
+        revision.name = "Five Stones Revised"
+        revision.end.max_turns += 1
+        model = ScriptedChatModel(designs=[seed_design(), seed_design(), invalid_design(), revision])
+        session.deps.model_factory = lambda _: model
+        session.deps.rag_store = store
+        thread, stream = session.start("playtest", max_iterations=1, min_fun=0, profile="quick", verbose=False)
+        list(stream)
+        before = session.state(thread)
+        assert before.status == "completed"
+        match = Match(before.final_ruleset, before.best_iteration, "random", 0,
+                      before.simulation.config)
+        assert match.play_human(("place", 0), 0)
+        report = PlaytestReport(
+            iteration=match.iteration, ruleset=match.game.rules, issue="Unfair advantage",
+            observation="The opening might give Player 1 too much control.", position_ply=1,
+            position=position_snapshot(match.state), actions=[(0, ("place", 0))], opponent="random",
+            human=0, outcome="In progress",
+        )
+        context = make_context(before, session.deps)
+        evidence = probe_position(report, context)
+        assert evidence == probe_position(report, context)
+        assert evidence["next_player"] == 2 and evidence["position_state"] == report.position
+
+        updates = list(session.hack(thread, report))
+        after = session.state(thread)
+        assert after.final_ruleset == before.final_ruleset and after.final_rulebook == before.final_rulebook
+        assert after.best_iteration == before.best_iteration and after.playtest == report
+        assert after.history[1].outcome == "rejected_playtest" and after.history[1].playtest_regression
+        assert after.history[-1].outcome == "rejected_by_rules_lawyer"
+        assert after.playtest_retained and after.playtest_baseline == evidence
+        assert [node for node, _ in updates].count("simulator") == 2
+        assert all(node != "rulebook_writer" for node, _ in updates)
+        assert any("Original position probe" in r["content"] for r in after.message_log if r["agent"] == "Balance Analyst")
+
+        baseline = before.history[0]
+        better = baseline.model_copy(update={"fingerprint": "changed", "composite": baseline.composite + 1})
+        assert regression_reason(better, baseline, baseline, report.issue) is None
+        assert regression_reason(better.model_copy(update={"meets_criteria": False}), baseline, baseline, report.issue)
+        assert regression_reason(better.model_copy(update={"fun_score": 0}), baseline, baseline, report.issue)
+
+        original_stream = session.stream
+
+        def interrupt(inputs, key, maximum):
+            yield next(original_stream(inputs, key, maximum))
+            raise RuntimeError("Interrupted")
+
+        monkeypatch.setattr(session, "stream", interrupt)
+        with pytest.raises(RuntimeError, match="Interrupted"):
+            list(session.hack(thread, report))
+        assert session.state(thread).model_dump(exclude={"messages"}) == after.model_dump(exclude={"messages"})
+
+        monkeypatch.setattr(session, "stream", original_stream)
+        updates = list(session.hack(thread, report, extra_iterations=1))
+        promoted = session.state(thread)
+        assert promoted.final_ruleset == revision and not promoted.playtest_retained
+        assert promoted.best_iteration == promoted.iteration > before.best_iteration
+        assert promoted.final_rulebook and "Five Stones Revised" in promoted.final_rulebook
+        assert updates[-1][0] == "rulebook_writer"
 
     def test_message_log_contains_all_types(self, store):
         g, _ = make_graph(store, [seed_design()])

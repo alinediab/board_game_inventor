@@ -19,7 +19,7 @@ import statistics
 from dataclasses import dataclass
 from typing import Optional
 
-from .mcts import MCTS, tactical_filter
+from .mcts import MCTS, SearchResult, tactical_filter
 
 
 @dataclass
@@ -30,6 +30,14 @@ class DecisionInfo:
     gap: Optional[float] = None         # best-action value minus median alternative value
     gap_se: Optional[float] = None      # standard error of that gap (from visit counts)
     n_legal: int = 0
+
+
+@dataclass(frozen=True)
+class SearchDecision:
+    move: tuple
+    immediate_win: bool = False
+    result: SearchResult | None = None
+    filtered: tuple[tuple, ...] = ()
 
 
 class Player:
@@ -93,8 +101,10 @@ class MCTSPlayer(Player):
         self.iterations = iterations
         self.rollout_limit = rollout_limit
         self.min_visits = min_visits_for_gap
+        self.last_search: SearchDecision | None = None
 
-    def choose(self, game, state):
+    def choose(self, game, state, *, telemetry: bool = False):
+        self.last_search = None
         search = MCTS(game, iterations=self.iterations, rollout_limit=self.rollout_limit, rng=self.rng, exploration=self.exploration,
                       minimax_weight=self.minimax_weight)
         root_moves = None
@@ -104,6 +114,8 @@ class MCTSPlayer(Player):
                 n = len(game.legal_moves(state))
                 # immediate win: the estimate is certain; the gap is left unknown (excluded)
                 self.last_info = DecisionInfo(value=1.0, gap=None, n_legal=n)
+                if telemetry:
+                    self.last_search = SearchDecision(win, immediate_win=True)
                 return win
             root_moves = safe
         res = search.search(state, root_moves=root_moves)
@@ -121,6 +133,10 @@ class MCTSPlayer(Player):
             var = lambda q, n: max(q * (1 - q), 0.05) / n  # noqa: E731  (floor avoids se=0 at q in {0,1})
             se = (var(best_v, best_n) + var(med_v, med_n)) ** 0.5
         self.last_info = DecisionInfo(value=res.value, gap=gap, gap_se=se, n_legal=n_legal)
+        if telemetry:
+            legal = game.legal_moves(state)
+            allowed = set(root_moves if root_moves is not None else legal)
+            self.last_search = SearchDecision(res.move, result=res, filtered=tuple(m for m in legal if m not in allowed))
         return res.move
 
 

@@ -91,6 +91,8 @@ def main(argv=None):
     ap.add_argument("--dry-run", action="store_true", help="scripted test model instead of an LLM (no API key)")
     ap.add_argument("--workers", type=int, default=None, help="simulation worker processes")
     args = ap.parse_args(argv)
+    if args.iterations < 1 or ((args.follow_up or args.interactive) and args.extra_iterations < 1):
+        ap.error("Iteration limits must be at least 1.")
 
     problems = preflight(args.dry_run)
     if problems:

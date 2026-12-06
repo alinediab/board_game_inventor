@@ -32,7 +32,7 @@ def make_simulation_tool(ctx: EvalContext, progress=None) -> StructuredTool:
                                         description=run_game_simulation.__doc__)
 
 
-def make_matchup_tool(ctx: EvalContext) -> StructuredTool:
+def make_matchup_tool(ctx: EvalContext, *, game=None) -> StructuredTool:
     def run_custom_matchup(strategy_a: str, strategy_b: str, n_games: int = 100) -> str:
         """Play an extra controlled experiment between two strategies on the current RuleSet, alternating who
         moves first. strategy_a/strategy_b must be one of: random, greedy, mcts, mcts_strong. n_games is capped
@@ -43,12 +43,13 @@ def make_matchup_tool(ctx: EvalContext) -> StructuredTool:
         cap = min(MATCHUP_CAPS[a], MATCHUP_CAPS[b])
         n = max(2, min(int(n_games), cap))
         cfg = ctx.sim_config
-        m = run_matchup(ctx.ruleset, a, b, n, seed=cfg.seed + 991 + len(ctx.extra_matchups),
+        m = run_matchup(ctx.ruleset if game is None else game, a, b, n, seed=cfg.seed + 991 + len(ctx.extra_matchups),
                         mcts_iterations=cfg.mcts_iterations, rollout_limit=cfg.rollout_limit,
                         strong_multiplier=cfg.strong_multiplier, workers=cfg.workers)
         ctx.extra_matchups.append(m)
         d = m.model_dump(exclude={"traces"})
-        d["note"] = f"{n} games (requested {n_games}, cap {cap}); A moved first in {m.a_as_seat0} games"
+        assignment = "moved first" if game is None else "was assigned to Player 1"
+        d["note"] = f"{n} games (requested {n_games}, cap {cap}); A {assignment} in {m.a_as_seat0} games"
         return json.dumps(d)
 
     return StructuredTool.from_function(func=run_custom_matchup, name="run_custom_matchup",

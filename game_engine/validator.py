@@ -144,7 +144,6 @@ def validate_ruleset(rules: RuleSet, smoke_games: int = 30, seed: int = 0) -> Va
     elif pl.second_player_extra_reserve:
         W("unused_reserve_bonus", "second_player_extra_reserve is set but placement is disabled (no effect).")
     movable_on_board = any(rules.pieces[rules.piece_index(n)].movements for n in on_board_pieces) if setup_ok else False
-    placeable_moves = pl.enabled and pl.piece in name_set and bool(rules.pieces[rules.piece_index(pl.piece)].movements)
     if not pl.enabled and not movable_on_board:
         E("no_actions", "Players have no possible action: no placement and no movable piece on the board.",
           "Enable placement or give the setup pieces movement rules.")
@@ -158,7 +157,7 @@ def validate_ruleset(rules: RuleSet, smoke_games: int = 30, seed: int = 0) -> Va
         E("actions_per_turn", f"actions_per_turn={t.actions_per_turn} exceeds the supported maximum of 3.")
     if t.first_turn_actions > t.actions_per_turn:
         W("first_turn_bonus", "Player 1's first turn has MORE actions than later turns; this usually increases the first-move advantage.")
-    if t.pie_rule and (rules.setup or not pl.enabled or movable_on_board or placeable_moves):
+    if t.pie_rule and not rules.supports_pie_rule:
         E("pie_rule_unsupported", "The pie rule is only supported for placement-only games with an empty initial board.",
           "Disable pie_rule or remove setup/movement.")
     if t.forced_capture and not has_capture:
@@ -209,7 +208,7 @@ def validate_ruleset(rules: RuleSet, smoke_games: int = 30, seed: int = 0) -> Va
         E("max_turns", f"max_turns={e.max_turns} outside the supported range {lo}-{hi}.")
     if e.turn_limit_outcome == Outcome.LOSE:
         E("turn_limit_lose", "turn_limit_outcome cannot be 'lose' (nobody is stuck); use 'draw' or 'score'.")
-    if e.komi and Outcome.SCORE not in (e.turn_limit_outcome, e.no_moves_outcome):
+    if e.komi and not e.has_score_outcome:
         W("komi_unused", "komi is set but no outcome is decided by score, so it has no effect.")
 
     # ---------------------------------------------------------- smoke test

@@ -30,6 +30,7 @@ from agents.simulator_node import simulator_node
 from game_engine.examples import seed_design
 from game_engine.validator import validate_ruleset
 
+from .playtest import revision_regression
 from .routing import (route_after_balance, route_after_designer, route_after_finalize, route_after_fun,
                       route_after_rules, route_after_simulation)
 from .state import GameDesignState
@@ -37,15 +38,27 @@ from .state import GameDesignState
 
 def finalize_node(state: GameDesignState) -> dict:
     """Select the best *valid* version (deterministic) and set the final status."""
-    candidates = [r for r in state.history if r.valid]
+    candidates = [r for r in state.history if r.valid and r.outcome != "simulation_failed" and not r.playtest_regression]
     recent = [r for r in candidates if r.iteration > state.follow_up_from_iteration]
     pool = recent or candidates
+    if state.playtest:
+        pool = [r for r in recent if not revision_regression(state, r)]
+        if not pool:
+            verdict = next((r.playtest_regression for r in reversed(state.history)
+                            if r.iteration > state.follow_up_from_iteration and r.playtest_regression),
+                           "No revision passed validation and acceptance.")
+            status = "completed" if state.best_meets_criteria else "completed_max_iterations"
+            return {"status": status, "playtest_retained": verdict,
+                    "route_log": [f"finalize (kept the previous game). {verdict}"]}
     if pool:
         best = max(pool, key=lambda r: (r.meets_criteria, r.composite, -r.iteration))
         status = "completed" if best.meets_criteria else "completed_max_iterations"
-        return {"final_ruleset": best.ruleset, "best_ruleset": best.ruleset, "best_iteration": best.iteration,
+        updates = {"final_ruleset": best.ruleset, "best_ruleset": best.ruleset, "best_iteration": best.iteration,
                 "best_score": best.composite, "best_meets_criteria": best.meets_criteria, "status": status,
                 "route_log": [f"finalize (selected iteration {best.iteration}, {status})"]}
+        if state.playtest:
+            updates["final_rulebook"] = None
+        return updates
     # No valid version was produced: fall back to the validated built-in design, clearly labelled.
     seed = seed_design()
     if validate_ruleset(seed, smoke_games=5).is_valid:
@@ -91,17 +104,25 @@ def new_thread_id(prefix: str = "game") -> str:
 
 def start_input(brief: str, max_iterations: int, min_fun_score: float, sim_profile: str, seed: int = 7,
                 verbose: bool = True) -> dict:
+    if max_iterations < 1:
+        raise ValueError("Maximum iterations must be at least 1.")
     return {"design_brief": brief, "max_iterations": max_iterations, "min_fun_score": min_fun_score,
             "sim_profile": sim_profile, "seed": seed, "verbose": verbose, "status": "running"}
 
 
 def follow_up_input(graph, thread_id: str, feedback: str, extra_iterations: int = 2) -> dict:
     """Input for continuing a finished thread: the checkpointed state is loaded and extended."""
+    if extra_iterations < 1:
+        raise ValueError("A follow-up requires at least 1 extra iteration.")
     snap = graph.get_state({"configurable": {"thread_id": thread_id}})
+    if not snap.values or snap.next:
+        raise ValueError("A follow-up requires a finished thread.")
     st = GameDesignState.model_validate(snap.values) if isinstance(snap.values, dict) else snap.values
     return {"user_feedback": feedback, "current_ruleset": st.final_ruleset or st.best_ruleset,
             "max_iterations": st.iteration + extra_iterations, "consecutive_failures": 0,
-            "follow_up_from_iteration": st.iteration, "final_rulebook": None, "status": "running"}
+            "follow_up_from_iteration": st.iteration, "final_rulebook": None, "status": "running",
+            "playtest": None, "playtest_incumbent": None, "playtest_retained": None, "playtest_baseline": {},
+            "playtest_probe": None}
 
 
 def get_state(graph, thread_id: str) -> GameDesignState:

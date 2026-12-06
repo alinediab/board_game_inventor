@@ -11,8 +11,9 @@ from pathlib import Path
 from typing import Callable, Optional
 
 import config
-from agents.common import Deps, default_model_factory
+from agents.common import Deps, default_model_factory, make_context
 
+from .playtest import PlaytestReport, probe_position
 from .state import GameDesignState
 from .workflow import (build_graph, checkpoint_summary, follow_up_input, get_state, new_thread_id, run_config,
                        start_input)
@@ -77,6 +78,30 @@ class Session:
         inputs = follow_up_input(self.graph, thread_id, feedback, extra_iterations)
         return self.stream(inputs, thread_id, inputs["max_iterations"])
 
+    def hack(self, thread_id: str, report: PlaytestReport, extra_iterations: int = 2):
+        """Investigate a report and continue from the accepted game's checkpoint."""
+        checkpoint = self.graph.get_state({"configurable": {"thread_id": thread_id}})
+        state = GameDesignState.model_validate(checkpoint.values)
+        baseline = next((r for r in state.history if r.iteration == report.iteration), None)
+        if baseline is None or not baseline.accepted or baseline.ruleset != report.ruleset:
+            raise ValueError("The playtest report must reference an accepted version from this thread.")
+        ctx = make_context(state, self.deps)
+        ctx.ruleset = baseline.ruleset
+        if self.deps.progress:
+            self.deps.progress("Simulating continuations from the reported position…")
+        evidence = probe_position(report, ctx)
+        yield "simulator", {"playtest_baseline": evidence}
+        inputs = follow_up_input(self.graph, thread_id, f"Investigate a playtest report about {report.issue.lower()}.",
+                                 extra_iterations)
+        incumbent = next((r for r in state.history if r.iteration == state.best_iteration), None)
+        inputs.update(playtest=report, playtest_baseline=evidence, playtest_incumbent=incumbent,
+                      current_ruleset=baseline.ruleset, final_rulebook=state.final_rulebook)
+        try:
+            yield from self.stream(inputs, thread_id, inputs["max_iterations"])
+        except Exception:
+            self.graph.update_state(checkpoint.config, {"status": state.status}, as_node="rulebook_writer")
+            raise
+
     def state(self, thread_id: str) -> GameDesignState:
         return get_state(self.graph, thread_id)
 
@@ -102,10 +127,10 @@ def save_outputs(session: Session, thread_id: str, out_root: Path = config.OUTPU
     hist = [r.model_dump(mode="json") for r in st.history]
     (out / "history.json").write_text(json.dumps(hist, indent=2))
     if st.final_ruleset:
-        (out / "final_ruleset.json").write_text(st.final_ruleset.model_dump_json(indent=2))
+        (out / "final_ruleset.json").write_text(st.final_ruleset.model_dump_json(indent=2), encoding="utf-8")
     if st.final_rulebook:
         text = (f"> {DRY_RUN_BANNER}\n\n" if session.dry_run else "") + st.final_rulebook
-        (out / "rulebook.md").write_text(text)
+        (out / "rulebook.md").write_text(text, encoding="utf-8")
     with open(out / "message_log.jsonl", "w") as f:
         for rec in st.message_log:
             f.write(json.dumps(rec, default=str) + "\n")

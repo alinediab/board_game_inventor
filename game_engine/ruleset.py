@@ -146,6 +146,10 @@ class EndRules(BaseModel):
     )
     komi: float = Field(default=0.0, ge=0.0, le=50.0, description="Bonus points for Player 2 when the outcome is decided by 'score'.")
 
+    @property
+    def has_score_outcome(self) -> bool:
+        return Outcome.SCORE in (self.turn_limit_outcome, self.no_moves_outcome)
+
 
 class RuleSet(BaseModel):
     """A complete, machine-executable board game definition."""
@@ -195,8 +199,17 @@ class RuleSet(BaseModel):
         """Stable hash of the executable part of the rules (ignores prose)."""
         import hashlib
 
-        data = self.model_dump(exclude={"name", "description", "design_rationale"}, mode="json")
+        data = self.model_dump(exclude={"name": True, "description": True, "design_rationale": True,
+                                        "pieces": {"__all__": {"symbol"}}}, mode="json")
+        if not self.end.has_score_outcome:
+            data["end"]["komi"] = 0.0
         return hashlib.sha256(repr(sorted(_flatten(data))).encode()).hexdigest()[:12]
+
+    @property
+    def supports_pie_rule(self) -> bool:
+        return self.placement.enabled and not self.setup and not any(
+            piece.name == self.placement.piece and piece.movements for piece in self.pieces
+        )
 
 
 def _flatten(obj, prefix=""):
@@ -254,8 +267,8 @@ MECHANICS_CATALOGUE = {
     },
     "balance_knobs": {
         "turn.first_turn_actions < turn.actions_per_turn": "Player 1 gets fewer actions on the first turn (Connect6 idea)",
-        "turn.pie_rule": "Player 2 may swap sides after the first turn (placement-only games without setup)",
-        "end.komi": "Player 2 receives bonus points when the result is decided by score",
+        "turn.pie_rule": "Player 2 may swap sides after the first turn. Requires enabled placement, an empty initial board, and an immobile placed piece.",
+        "end.komi": "Player 2 receives bonus points only when end.turn_limit_outcome or end.no_moves_outcome is 'score'.",
         "placement.second_player_extra_reserve": "Player 2 receives extra reserve pieces",
     },
     "other": {
