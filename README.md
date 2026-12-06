@@ -195,7 +195,7 @@ The terminal trace and stored message log provide evidence of message handling a
 ```bash
 pytest -q
 ```
-112 tests (`112 passed`):
+127 tests (`127 passed`):
 - the game engine, tested independently: RuleSet validation, move generation, execution, wins, draws, termination fuzzing over random RuleSets, and a known random tic-tac-toe statistic;
 - balance and fun metrics, including the benchmark ordering coin flip < tic-tac-toe < Connect Four;
 - RAG plumbing;
