@@ -140,7 +140,57 @@ python -m evaluation.experiments sensitivity --profile thorough   # effect of si
 python -m evaluation.experiments improvement --iterations 5       # the self-improvement experiment (needs a key)
 python -m graph.diagram                                           # regenerate the architecture diagram
 ```
+### Interactive game development workflow (Streamlit)
 
+The Streamlit interface extends the automated design workflow with human playtesting and explainable AI. The existing LangGraph pipeline, deterministic engine and evaluation criteria remain the foundation of the application.
+
+<img width="1920" height="833" alt="image" src="https://github.com/user-attachments/assets/e40401c6-0042-48c7-89b7-4c5a98e8a292" />
+
+#### The Studio and Agent Discussion Room
+
+- Configure the design brief, iteration budget, minimum Fun Score, simulation profile and random seed, then start game generation.
+- Follow the Designer, Rules Lawyer, Simulator, Balance Analyst, Fun Critic and Rulebook Writer through the Agent Discussion Room. The interface presents their proposals, validation findings, simulation statistics, recommendations and tool results.
+- Inspect the final ruleset, simulation results, iteration history, version comparisons and rulebook. The Messages & Tool Calls and State & Checkpoints views expose the underlying execution rather than only the final answer.
+- Use the execution status and evaluation results to distinguish a game that meets the acceptance criteria from a valid experimental design selected when the iteration budget is exhausted.
+
+#### The Playground — human vs. AI
+
+The generated ruleset defines the interactive board. Human gameplay reuses the same Python engine and algorithmic opponents used in automated evaluation, rather than a separate hardcoded implementation of a particular board game.
+
+The available player strategies are Random, Greedy, standard MCTS and strong MCTS (with a larger search budget). Legal actions, turn progression, captures and terminal conditions are determined by the engine. This is particularly important for generated rulesets that permit multiple actions per turn. The user can play a match and rematch the opponent without invoking an LLM for every move.
+
+#### Behind the Victory — explainable AI
+
+The post-match analysis exposes recorded AI decisions and allows the user to inspect earlier board positions. For MCTS decisions, two complementary spatial visualisations are available:
+
+| Heatmap | Interpretation |
+|---|---|
+| Search effort | Search visits associated with candidate actions or their destinations. |
+| Estimated move value | Sampled mean rewards associated with explored actions. |
+
+The selected action and action-level statistics help explain the actual decision mechanism, including visit-based selection and tactical decisions where applicable. These are search statistics, not calibrated win probabilities or hidden LLM reasoning. The analysis makes the same search algorithm useful for automated evaluation, interactive gameplay and decision inspection.
+
+#### Hack My Game — human-in-the-loop refinement
+
+Human playtesting provides an additional source of feedback beyond computational fairness and fun metrics. Through Hack My Game, a player can report an unfair mechanic, repetitive strategy, dominant opening or another gameplay issue. The complaint and available match evidence can inform a follow-up revision of the generated rules.
+
+The existing LangGraph thread and checkpoint mechanism support continuation from the previous design context. The agents can use the feedback, available simulation evidence and retrieved design knowledge to propose a revision, which is subject to the original deterministic validation and evaluation criteria. A complaint is a hypothesis to investigate, not proof of an exploit; a new version is not necessarily an improvement.
+
+The resulting workflow connects generation, automated evaluation, human gameplay, AI decision analysis and iterative refinement. Human feedback complements rather than replaces the computational Fun Score.
+
+#### Inspecting LangChain messages during execution
+
+The runtime message inspector and Messages & Tool Calls view are used to examine the actual execution trace:
+
+| Message type | Role in the workflow |
+|---|---|
+| `SystemMessage` | Role-specific instructions and constraints passed to an agent. |
+| `HumanMessage` | Design brief or task-specific input, including follow-up feedback. |
+| `AIMessage` (response) | Model response, including the raw response associated with structured output. |
+| `AIMessage` (tool request) | Model request to invoke a tool, with its name, arguments and call ID. |
+| `ToolMessage` | Tool result associated with the corresponding tool-call ID. |
+
+The terminal trace and stored message log provide evidence of message handling and tool interactions; parsed Pydantic outputs are distinct from the raw model messages. Dry-run traces must be interpreted as scripted execution, not real LLM generation.
 ### Tests
 ```bash
 pytest -q
