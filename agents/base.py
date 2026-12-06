@@ -26,11 +26,13 @@ from typing import Callable, Optional, Sequence, Type
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage, ToolMessage
 from pydantic import BaseModel
 
-from utils.message_inspector import inspect_messages, print_inspection
+from utils.message_inspector import inspect_messages, print_inspection, redact
 
 
 class AgentFailure(RuntimeError):
-    pass
+    def __init__(self, message: str, records: list[dict] | None = None):
+        super().__init__(message)
+        self.records = records or []
 
 
 TRANSIENT_MARKERS = ("429", "resource_exhausted", "resourceexhausted", "quota", "rate limit", "ratelimit",
@@ -102,6 +104,16 @@ def run_agent(
     t0 = time.perf_counter()
     run = AgentRun(agent=agent)
     conv: list[BaseMessage] = [SystemMessage(content=system_prompt), HumanMessage(content=task_prompt)]
+    transcript = conv.copy()
+    structured_outputs = {}
+    scripted = getattr(model, "_llm_type", None) == "scripted-test-model"
+
+    def finish_inspection():
+        run.records = inspect_messages(transcript, agent, iteration, structured_ids=set(structured_outputs),
+                                       structured_outputs=structured_outputs, scripted=scripted)
+        run.seconds = time.perf_counter() - t0
+        if verbose:
+            print_inspection(run.records)
 
     # ---------------------------------------------------------------- phase 1
     if tools:
@@ -112,14 +124,20 @@ def run_agent(
         attempt = 0
         while True:
             try:
-                result = react.invoke({"messages": conv}, config={"recursion_limit": recursion_limit})
-                conv = list(result["messages"])
+                current = conv
+                observed = len(current)
+                for result in react.stream({"messages": conv}, config={"recursion_limit": recursion_limit},
+                                           stream_mode="values"):
+                    current = result["messages"]
+                    transcript.extend(current[observed:])
+                    observed = len(current)
+                conv = list(current)
                 last_exc = None
                 break
             except Exception as exc:  # noqa: BLE001 - provider/network errors, recursion limit
                 last_exc = exc
                 limit = max_retries + (TRANSIENT_EXTRA_RETRIES if is_transient(exc) else 0)
-                run.notes.append(f"tool phase attempt {attempt + 1} failed: {type(exc).__name__}: {str(exc)[:300]}")
+                run.notes.append(f"tool phase attempt {attempt + 1} failed: {type(exc).__name__}: {redact(str(exc))[:300]}")
                 if attempt >= limit:
                     break
                 wait = backoff(exc, attempt)
@@ -128,8 +146,8 @@ def run_agent(
                 time.sleep(wait)
                 attempt += 1
         if last_exc is not None:
-            run.seconds = time.perf_counter() - t0
-            raise AgentFailure(f"{agent}: tool phase failed after retries: {last_exc}")
+            finish_inspection()
+            raise AgentFailure(f"{agent}: tool phase failed after retries: {redact(str(last_exc))}", run.records)
         run.llm_calls += sum(1 for m in conv if isinstance(m, AIMessage))
         run.tools_called = [m.name for m in conv if isinstance(m, ToolMessage)]
         for name in required_tools:
@@ -139,6 +157,7 @@ def run_agent(
                 run.notes.append(f"required tool '{name}' was not called by the model; executed by the node")
                 conv.append(HumanMessage(content=f"[Executed by the workflow because you did not call it] "
                                                  f"Output of tool `{name}`:\n{output}"))
+                transcript.append(conv[-1])
 
     # ---------------------------------------------------------------- phase 2
     structured = model.with_structured_output(schema, method="function_calling", include_raw=True)
@@ -154,12 +173,15 @@ def run_agent(
         if attempt > max_retries + transient_used:
             break
         run.attempts = attempt + 1
+        if attempt == 0:
+            transcript.append(instruction)
+        transcript.extend(attempt_msgs)
         try:
             res = structured.invoke(conv + [instruction] + attempt_msgs)
             run.llm_calls += 1
         except Exception as exc:  # noqa: BLE001
             last_error = f"{type(exc).__name__}: {exc}"
-            run.notes.append(f"structured attempt {attempt + 1} raised {last_error[:300]}")
+            run.notes.append(f"structured attempt {attempt + 1} raised {redact(last_error)[:300]}")
             if is_transient(exc):
                 # a busy/rate-limited provider is not the model's fault: wait, retry the same request
                 if transient_used < TRANSIENT_EXTRA_RETRIES:
@@ -175,31 +197,30 @@ def run_agent(
         raw, parsed, perr = res.get("raw"), res.get("parsed"), res.get("parsing_error")
         if parsed is not None and perr is None and post_validate is not None:
             perr = post_validate(parsed)
+        if isinstance(raw, BaseMessage):
+            transcript.append(raw)
+            if isinstance(raw, AIMessage):
+                structured_outputs[id(raw)] = {
+                    "schema": schema.__name__,
+                    "parsed": parsed.model_dump(mode="json") if isinstance(parsed, BaseModel) else parsed,
+                    "error": str(perr) if perr else None,
+                }
         if parsed is not None and not perr:
             run.output = parsed
             final = [instruction] + attempt_msgs + ([raw] if raw is not None else [])
             conv = conv + final
-            structured_ids = {id(raw)} if raw is not None else set()
             break
         last_error = str(perr)
-        run.notes.append(f"structured attempt {attempt + 1} invalid: {last_error[:300]}")
+        run.notes.append(f"structured attempt {attempt + 1} invalid: {redact(last_error)[:300]}")
         bad = ""
         if isinstance(raw, AIMessage) and raw.tool_calls:
             bad = json.dumps(raw.tool_calls[0].get("args", {}))[:1500]
         attempt_msgs = [HumanMessage(content=(
             f"Your previous `{schema.__name__}` was rejected: {last_error[:1500]}\n"
             f"Previous output (truncated): {bad}\nReturn a corrected `{schema.__name__}`."))]
-    if run.output is None:
-        run.messages = conv
-        run.records = inspect_messages(conv, agent, iteration)
-        if verbose:
-            print_inspection(run.records)
-        run.seconds = time.perf_counter() - t0
-        raise AgentFailure(f"{agent}: no valid {schema.__name__} after {run.attempts} attempts: {last_error[:500]}")
-
     run.messages = conv
-    run.records = inspect_messages(conv, agent, iteration, structured_ids=structured_ids)
-    run.seconds = time.perf_counter() - t0
-    if verbose:
-        print_inspection(run.records)
+    finish_inspection()
+    if run.output is None:
+        raise AgentFailure(f"{agent}: no valid {schema.__name__} after {run.attempts} attempts: {redact(last_error)[:500]}",
+                           run.records)
     return run

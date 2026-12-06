@@ -81,6 +81,7 @@ def rulebook_writer_node(state, deps: Deps) -> dict:
         updates.update(agent_updates(run))
         updates["llm_calls"] = state.llm_calls + run.llm_calls
     except AgentFailure as exc:
+        updates["message_log"] = exc.records
         updates["errors"] = [f"[Rulebook Writer] {exc} -> deterministic rulebook"]
     example = ctx.example_game or ex_tool.invoke({})
     updates["final_rulebook"] = render_rulebook(rb, ruleset, example, evaluation_appendix(state))

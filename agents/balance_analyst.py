@@ -84,6 +84,7 @@ def balance_analyst_node(state, deps: Deps) -> dict:
         updates.update(agent_updates(run))
         updates["llm_calls"] = state.llm_calls + run.llm_calls
     except AgentFailure as exc:
+        updates["message_log"] = exc.records
         report = fallback_report(stats, ctx.ruleset)
         updates["errors"] = [f"[Balance Analyst] {exc} -> deterministic fallback report"]
     # The routing decision is made from the statistics, not from the LLM's wording.

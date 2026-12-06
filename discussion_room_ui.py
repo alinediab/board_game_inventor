@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import streamlit as st
 
+from utils.message_inspector import print_inspection
+
 ROLES = {
     "designer": ("Designer", "🎨"),
     "rules_lawyer": ("Rules Lawyer", "⚖️"),
@@ -81,6 +83,7 @@ def run_stream(session, thread, stream, label, completed) -> None:
     try:
         with st.status(label, expanded=False) as box:
             for node, update in stream:
+                print_inspection(update.get("message_log", []))
                 entry = studio_entry(node, update)
                 entries.append(entry)
                 with room:

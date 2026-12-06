@@ -43,6 +43,7 @@ def rules_lawyer_node(state, deps: Deps) -> dict:
         updates.update(agent_updates(run))
         updates["llm_calls"] = state.llm_calls + run.llm_calls
     except AgentFailure as exc:
+        updates["message_log"] = exc.records
         report = RulesValidationReport(is_valid=v.is_valid, errors=[], summary="(deterministic fallback report)")
         updates["errors"] = [f"[Rules Lawyer] {exc} -> deterministic fallback report"]
     # Deterministic results override the LLM: it cannot validate a game the tool rejected.

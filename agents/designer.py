@@ -86,6 +86,7 @@ def designer_node(state, deps: Deps) -> dict:
         fallback = state.best_ruleset or state.current_ruleset or seed_design()
         label = "best/previous version" if (state.best_ruleset or state.current_ruleset) else "built-in seed design"
         return {**base, "current_ruleset": fallback, "designer_changes": [f"LLM failure - reusing {label}"],
+                "message_log": exc.records,
                 "consecutive_failures": state.consecutive_failures + 1,
                 "errors": [f"[Game Designer] {exc} -> reusing {label}"]}
     out: DesignerOutput = run.output

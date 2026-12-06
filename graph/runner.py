@@ -131,7 +131,7 @@ def save_outputs(session: Session, thread_id: str, out_root: Path = config.OUTPU
     if st.final_rulebook:
         text = (f"> {DRY_RUN_BANNER}\n\n" if session.dry_run else "") + st.final_rulebook
         (out / "rulebook.md").write_text(text, encoding="utf-8")
-    with open(out / "message_log.jsonl", "w") as f:
+    with open(out / "message_log.jsonl", "w", encoding="utf-8") as f:
         for rec in st.message_log:
             f.write(json.dumps(rec, default=str) + "\n")
     (out / "checkpoints.json").write_text(json.dumps(session.checkpoints(thread_id), indent=2, default=str))

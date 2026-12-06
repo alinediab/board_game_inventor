@@ -14,7 +14,7 @@ from game_engine.simulator import SimulationConfig
 from graph.state import GameDesignState, IterationRecord
 
 
-def test_app_dry_run(tmp_path, monkeypatch):
+def test_app_dry_run(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("BGI_OUTPUT_DIR", str(tmp_path))
     app = os.path.join(os.path.dirname(__file__), "..", "app.py")
     at = AppTest.from_file(app, default_timeout=600)
@@ -30,6 +30,12 @@ def test_app_dry_run(tmp_path, monkeypatch):
     assert len(at.tabs) == 9
     assert any(m.name == "Designer" for m in at.chat_message)
     assert any(m.name == "Rules Lawyer" for m in at.chat_message)
+    inspector = at.tabs[7]
+    assert inspector.subheader[0].value == "Message Inspector"
+    assert any("AI (tool request)" in item.label for item in inspector.expander)
+    assert any("ToolMessage" in item.label for item in inspector.expander)
+    printed = capsys.readouterr().out
+    assert "[SCRIPTED" in printed and "<SystemMessage>" in printed and "<ToolMessage>" in printed
 
 
 def test_playground_clicks_replay_heatmaps_rating_and_rematch(monkeypatch):

@@ -19,6 +19,7 @@ from graph.runner import DRY_RUN_BANNER, Session, preflight, save_outputs
 from graph.workflow import new_thread_id
 from playground_ui import improved_game, playtest_form, render_playground, render_replay
 from discussion_room_ui import render_entry, run_stream
+from message_inspector_ui import render_message_inspector
 
 st.set_page_config(page_title="Board Game Inventor", layout="wide")
 st.title("Board Game Inventor")
@@ -224,20 +225,7 @@ with tabs[6]:
         st.info("No rulebook yet.")
 
 with tabs[7]:
-    agents = sorted({r["agent"] for r in S.message_log})
-    pick = st.multiselect("Agents", agents, default=agents)
-    kinds = sorted({r["kind"] for r in S.message_log})
-    kpick = st.multiselect("Message types", kinds, default=kinds)
-    for r in S.message_log:
-        if r["agent"] not in pick or r["kind"] not in kpick:
-            continue
-        with st.expander(f"iter {r['iteration']} | {r['agent']} | {r['kind']} <{r['class']}>"
-                         + (f" -> {r['tool_calls'][0]['name']}" if r["tool_calls"] else "")
-                         + (f" <- {r['tool_name']}" if r["tool_name"] else "")):
-            if r["tool_calls"]:
-                st.json(r["tool_calls"])
-            if r["content"]:
-                st.text(r["content"][:6000])
+    render_message_inspector(S.message_log, dry_run=session.dry_run)
 
 with tabs[8]:
     st.write("**Checkpoints saved by MemorySaver** (newest first):")

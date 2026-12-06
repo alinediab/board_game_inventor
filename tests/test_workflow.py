@@ -96,10 +96,10 @@ class TestAgentRun:
         ctx = EvalContext(ruleset=tic_tac_toe())
         return [make_validation_tool(ctx)]
 
-    def test_messages_and_structured_output(self):
+    def test_messages_and_structured_output(self, capsys):
         model = ScriptedChatModel()
         run_ = run_agent("Rules Lawyer", model, "system", "audit", RulesValidationReport, 1, tools=self.tools(),
-                         verbose=False)
+                         verbose=True)
         assert isinstance(run_.output, RulesValidationReport) and run_.output.is_valid
         types = [type(m) for m in run_.messages]
         assert types[:2] == [SystemMessage, HumanMessage] and ToolMessage in types
@@ -109,6 +109,16 @@ class TestAgentRun:
         assert call["tool_calls"][0]["name"] == "validate_current_ruleset"
         res = next(r for r in run_.records if r["kind"] == "TOOL (result)")
         assert res["tool_name"] == "validate_current_ruleset" and '"is_valid"' in res["content"]
+        assert call["tool_calls"][0]["id"] == res["tool_call_id"]
+        assert call["tool_calls"][0]["result_sequence"] == res["sequence"]
+        assert res["request_sequence"] == call["sequence"] < res["sequence"]
+        final = run_.records[-1]
+        assert final["kind"] == "AI (structured)" and type(run_.messages[-1]) is AIMessage
+        assert final["structured_output"]["parsed"] == run_.output.model_dump(mode="json")
+        assert "result_sequence" not in final["tool_calls"][0]
+        printed = capsys.readouterr().out
+        assert "[SCRIPTED | Rules Lawyer" in printed and "parsed RulesValidationReport" in printed
+        assert f"tool_call_id={res['tool_call_id']}" in printed
 
     def test_retry_after_invalid_structured_output(self):
         model = ScriptedChatModel()
@@ -117,6 +127,11 @@ class TestAgentRun:
                          max_retries=2, verbose=False)
         assert run_.attempts == 2 and run_.output is not None
         assert any("invalid" in n for n in run_.notes)
+        rejected, retry, accepted = run_.records[-3:]
+        assert rejected["kind"] == accepted["kind"] == "AI (structured)"
+        assert rejected["structured_output"]["error"] and accepted["structured_output"]["parsed"]
+        assert retry["class"] == "HumanMessage" and "was rejected" in retry["content"]
+        assert rejected["sequence"] < retry["sequence"] < accepted["sequence"]
 
     def test_waits_and_retries_on_rate_limit(self, monkeypatch):
         import config
@@ -151,9 +166,44 @@ class TestAgentRun:
     def test_failure_after_retries(self):
         model = ScriptedChatModel()
         model.shared["fail_next"] = 5
-        with pytest.raises(AgentFailure):
+        with pytest.raises(AgentFailure) as caught:
             run_agent("Rules Lawyer", model, "s", "t", RulesValidationReport, 1, tools=self.tools(),
                       max_retries=1, verbose=False)
+        assert caught.value.records[-1]["class"] == "HumanMessage"
+        assert any(r["class"] == "ToolMessage" for r in caught.value.records)
+
+    def test_required_tool_fallback_appears_as_actual_human_input(self, monkeypatch):
+        monkeypatch.setattr("utils.scripted_model.SKIP_TOOLS", {"validate_current_ruleset"})
+        run_ = run_agent("Rules Lawyer", ScriptedChatModel(), "s", "t", RulesValidationReport, 1,
+                         tools=self.tools(), required_tools=["validate_current_ruleset"], verbose=False)
+        record = next(r for r in run_.records if "Executed by the workflow" in r["content"])
+        assert record["class"] == "HumanMessage" and '"is_valid"' in record["content"]
+        assert all(r["class"] != "ToolMessage" for r in run_.records)
+
+    def test_parallel_calls_link_by_id_and_private_fields_are_excluded(self, monkeypatch):
+        secret = "credential-for-test-only"
+        monkeypatch.setenv("OPENAI_API_KEY", secret)
+        messages = [
+            SystemMessage(content="system"),
+            HumanMessage(content=f"audit {secret}"),
+            AIMessage(content=[{"type": "reasoning", "text": "hidden reasoning"},
+                               {"type": "text", "text": "Visible answer"}],
+                      additional_kwargs={"__gemini_thought_signatures": ["opaque-private-signature"]}),
+            AIMessage(content="", tool_calls=[
+                {"name": "check", "args": {"value": 1}, "id": "call-a"},
+                {"name": "check", "args": {"api_key": "other-secret"}, "id": "call-b"},
+            ]),
+            ToolMessage(content="result b", tool_call_id="call-b", name="check"),
+            ToolMessage(content="result a", tool_call_id="call-a", name="check"),
+        ]
+        records = inspect_messages(messages, "Auditor", 2)
+        assert [r["class"] for r in records] == [type(m).__name__ for m in messages]
+        assert [r["sequence"] for r in records] == list(range(1, 7))
+        assert records[2]["content"] == "Visible answer"
+        assert [tc["result_sequence"] for tc in records[3]["tool_calls"]] == [6, 5]
+        assert records[4]["tool_arguments"] == {"api_key": "[redacted]"}
+        assert records[5]["tool_arguments"] == {"value": 1}
+        assert all(text not in repr(records) for text in (secret, "other-secret", "hidden reasoning", "opaque-private-signature"))
 
     def test_required_tool_executed_by_node_when_skipped(self):
         model = ScriptedChatModel()

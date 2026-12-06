@@ -53,6 +53,7 @@ def fun_critic_node(state, deps: Deps) -> dict:
         errors = updates.pop("errors", [])
         updates["llm_calls"] = state.llm_calls + run.llm_calls
     except AgentFailure as exc:
+        updates["message_log"] = exc.records
         report = fallback_report(fun)
         errors.append(f"[Fun Critic] {exc} -> deterministic fallback report")
     # Numbers always come from the Python computation.
