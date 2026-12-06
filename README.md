@@ -1,6 +1,8 @@
 # The Board Game Inventor
 ### A self-playing, self-evaluating multi-agent system (COE548 Final Project)
 
+**Team:** Aline Diab, Karim Nehme, Lana Al Fliti · Lebanese American University · Repository: https://github.com/alinediab/board_game_inventor
+
 Five specialised LLM agents, coordinated by a **LangGraph** workflow, invent a two-player board game, check its rules, play thousands of simulated games, measure fairness and gameplay characteristics, and revise the rules until the game meets the evaluation criteria (or the iteration budget runs out). The final game gets a complete rulebook.
 
 ```
@@ -9,9 +11,18 @@ Designer -> Rules Lawyer -[valid]-> Simulator -> Balance Analyst -[balanced]-> F
    +--[invalid]--+-------------------[unbalanced]------+------------[fun < 70]-------+
 ```
 
-![LangGraph architecture](docs/langgraph_architecture.png)
+![LangGraph architecture](docs/langgraph_architecture_compact.png)
 
-The diagram is generated from the compiled graph (`python -m graph.diagram`).
+Blue boxes are LLM agents, gray boxes are Python nodes, dashed arrows are conditional edges. The full diagram with every edge, [`docs/langgraph_architecture.png`](docs/langgraph_architecture.png), is generated from the compiled graph (`python -m graph.diagram`); the compact version above is drawn by `docs/make_architecture_compact.py`.
+
+### Results at a glance
+- **Self-improvement experiment** (Google Gemini `gemini-3.1-flash-lite`, free tier, 5 iterations, standard profile): 74 LLM calls, 8,160 simulated games, no handled errors. The agents invented **Fluxion**, a capture-and-race game on a 7x7 board.
+- **Fairness held** in every valid version (Player 1 won 46-49% of decisive games). The Rules Lawyer rejected one invalid design (iteration 2) before simulation.
+- **Fun Score improved from 41.2 to 47.6** (iteration 3), then one change made games collapse to 3-5 turns and the score dropped to 31.8. Finalize kept the best version (iteration 3), not the last one.
+- **The target of 70 was not reached.** We report this as is: only one of our six reference games (Breakthrough Mini, 70.4) reaches it either.
+- **112 automated tests pass**, including independent tests of the game engine.
+
+Full results: [`results/improvement/game-d697f1d2/`](results/improvement/game-d697f1d2/) (history, final rules, rulebook, message log, checkpoints, plots).
 
 ---
 
@@ -75,12 +86,24 @@ Safeguards:
 ## 3. Installation
 
 ```bash
-git clone <your-repo-url> board_game_inventor && cd board_game_inventor
+git clone https://github.com/alinediab/board_game_inventor.git && cd board_game_inventor
 python -m venv .venv
 source .venv/bin/activate            # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env                 # then put your OPENAI_API_KEY (or GOOGLE_API_KEY + LLM_PROVIDER=google) in .env
+cp .env.example .env                 # Windows: copy .env.example .env
 ```
+Requires Python 3.10 or newer (tested on 3.10 and 3.13).
+
+**API key.** We used **Google Gemini on the free tier**. Create a free key at https://aistudio.google.com/apikey and put these lines in `.env`:
+```
+LLM_PROVIDER=google
+GOOGLE_API_KEY=your-key-here
+LLM_MODEL=gemini-3.1-flash-lite
+EMBEDDING_PROVIDER=google
+EMBEDDING_MODEL=models/gemini-embedding-001
+```
+OpenAI also works (`LLM_PROVIDER=openai` and `OPENAI_API_KEY`). Each person running the project uses their own key in their own `.env`. Never commit `.env` or share a key: `.env` is already in `.gitignore`.
+
 Graphviz (`dot`) is optional and only needed to re-render the PNG diagram.
 
 ### Build the vector database (RAG)
@@ -88,7 +111,7 @@ Graphviz (`dot`) is optional and only needed to re-render the PNG diagram.
 python -m rag.ingest                                         # embeds rag/documents/*.md into ./vector_db (Chroma)
 python -m rag.ingest --query "reduce first player advantage" --role balance   # optional retrieval check
 ```
-This step is reproducible: the 13 attributed documents in `rag/documents/` are split into chunks, embedded with the configured embedding model (OpenAI `text-embedding-3-small` by default) and stored in a persisted Chroma collection using cosine distance. Re-running the script rebuilds it from scratch.
+This step is reproducible: the 13 attributed documents in `rag/documents/` are split into chunks, embedded with the configured embedding model (`gemini-embedding-001` in our runs; OpenAI `text-embedding-3-small` is also supported) and stored in a persisted Chroma collection using cosine distance. Re-running the script rebuilds it from scratch.
 
 ## 4. Running
 
@@ -122,7 +145,7 @@ python -m graph.diagram                                           # regenerate t
 ```bash
 pytest -q
 ```
-106 tests:
+112 tests (`112 passed`):
 - the game engine, tested independently: RuleSet validation, move generation, execution, wins, draws, termination fuzzing over random RuleSets, and a known random tic-tac-toe statistic;
 - balance and fun metrics, including the benchmark ordering coin flip < tic-tac-toe < Connect Four;
 - RAG plumbing;
@@ -165,13 +188,14 @@ rag/           ingest.py retriever.py documents/ (13 attributed knowledge docume
 evaluation/    balance_metrics.py fun_metrics.py scoring.py benchmarks.py experiments.py visualization.py
 utils/         llm.py (provider factory) message_inspector.py scripted_model.py (tests / dry-run only)
 tests/         test_engine.py test_metrics.py test_workflow.py test_app.py
-results/       benchmark and sensitivity results (real runs) + improvement/ (fill with your LLM run)
-docs/          architecture diagram, report draft, demo script, sample (dry-run) output
+results/       benchmark and sensitivity results + improvement/game-d697f1d2/ (the 5-iteration Gemini run)
+docs/          architecture diagrams, report draft, demo script, sample (dry-run) output
 main.py  app.py  config.py  requirements.txt  .env.example
 ```
 
 ## 7. API usage and cost
-- Paid API: OpenAI by default (course setup), or Google Gemini. One iteration makes about 10-14 chat-model calls; a 5-iteration run makes about 50-70 calls plus about 40 embedding calls during ingestion. With a small model this costs a few cents. Report the actual figure: `run_summary.json` records `llm_calls`.
+- We used Google Gemini on the **free tier**, so our runs cost nothing. Our 5-iteration experiment made 74 chat-model calls (recorded as `llm_calls` in `run_summary.json`); building the RAG database makes about 40 embedding calls. The free tier allows 15 requests per minute, so a 5-iteration run takes several minutes.
+- With OpenAI (paid), a run of the same size costs a few cents with a small model.
 - No LLM is called during simulation, validation or metric computation.
 
 ## 8. Limitations

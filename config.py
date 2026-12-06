@@ -24,7 +24,7 @@ VECTOR_COLLECTION = "game_design_knowledge"
 # ------------------------------------------------------------------ LLM
 # provider: "openai" (course default) or "google" (Gemini)
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "openai").lower()
-LLM_MODEL = os.getenv("LLM_MODEL", "gpt-5.6-luna" if LLM_PROVIDER == "openai" else "gemini-3.8-flash")
+LLM_MODEL = os.getenv("LLM_MODEL", "gpt-5.6-luna" if LLM_PROVIDER == "openai" else "gemini-3.1-flash-lite")
 LLM_TEMPERATURE = float(os.getenv("LLM_TEMPERATURE", "0.4"))   # designer creativity; analysts use 0
 EMBEDDING_PROVIDER = os.getenv("EMBEDDING_PROVIDER", LLM_PROVIDER).lower()
 EMBEDDING_MODEL = os.getenv(
